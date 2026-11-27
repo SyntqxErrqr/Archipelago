@@ -1,0 +1,50 @@
+# LEGO Marvel Super Heroes
+
+## Where is the options page?
+
+The [player options page for this game](../player-options) contains all the options you need to configure and export a
+config file.
+
+## What does randomization do to this game?
+
+Story levels and characters become items.
+
+- **Story levels**: Sand Central Station is always open, along with a few random story levels (2 by default). Every
+  other story level needs its "Unlock" item before you can play it, in any order.
+- **Characters**: most playable characters are items. You start with a few (Iron Man (Mark 6), Hulk and Spider-Man by
+  default). Characters you haven't received stay locked even if the story would normally unlock them. When there are
+  more characters than locations, the extra characters keep their usual unlock (story, token or shop).
+- **Red Bricks**: cheats such as Studs x2 can also be items. You still buy them in the shop as usual.
+- **Studs** fill any leftover slots.
+
+## What counts as a check?
+
+For every story level:
+
+- Completing it in Story mode
+- Reaching True Believer
+- Rescuing Stan Lee in Peril
+- Each of its 10 minikits (can be turned off)
+
+With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer, Stan
+Lee in Peril and Red Brick checks, and each needs its own Unlock item.
+
+## How does the logic work?
+
+Completing a level and True Believer only need the level, since Story mode gives you its characters. Stan Lee, the
+minikits and Red Bricks are in logic once you also have characters with every ability the game lists for that level's
+free play (for example Magnetism, Flight or Super Sense). This is cautious: the game's list covers everything in the
+level, so many of these checks can really be done earlier.
+
+## What is the goal?
+
+Defeat Galactus in The Good, the Bad and the Hungry after completing the number of story levels set by Story Levels
+For Goal (all 15 by default).
+
+## Which items can be in another player's world?
+
+Any level unlock, character, Red Brick or Studs.
+
+## What does another world's item look like in LEGO Marvel Super Heroes?
+
+There is no in-game display yet; the client's window shows what you send and receive.

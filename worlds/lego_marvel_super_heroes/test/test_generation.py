@@ -1,0 +1,100 @@
+from ..data import (
+    BONUS_LEVELS,
+    CHARACTER_BY_NAME,
+    FINAL_LEVEL,
+    STORY_LEVELS,
+    complete_location_name,
+    level_unlock_name,
+    minikit_location_name,
+    peril_location_name,
+)
+from . import LMSHTestBase
+
+
+class TestDefault(LMSHTestBase):
+    def test_locations(self) -> None:
+        names = self.location_names()
+        self.assertEqual(len(names), 15 * 13)
+        self.assertIn(minikit_location_name(STORY_LEVELS[4], 10), names)
+        self.assertFalse(any(name.startswith(BONUS_LEVELS[0].name) for name in names))
+
+    def test_first_level_is_open(self) -> None:
+        self.assertNotIn(level_unlock_name(STORY_LEVELS[0]), self.world_item_names())
+        self.assertTrue(self.can_reach_location(complete_location_name(STORY_LEVELS[0])))
+
+    def test_starting_levels(self) -> None:
+        self.assertEqual(len(self.world.starting_levels), 2)
+        for level in self.world.starting_levels:
+            self.assertNotIn(level_unlock_name(level), self.world_item_names())
+            self.assertTrue(self.can_reach_location(complete_location_name(level)))
+
+    def test_starting_characters_precollected(self) -> None:
+        precollected = [item.name for item in self.multiworld.precollected_items[self.player]
+                        if not item.name.endswith(" Unlock")]
+        self.assertEqual(sorted(precollected), ["Hulk", "Iron Man (Mark 6)", "Spider-Man"])
+        for name in precollected:
+            self.assertNotIn(name, self.world_item_names())
+
+    def test_level_needs_unlock(self) -> None:
+        level = next(level for level in STORY_LEVELS[1:] if level not in self.world.starting_levels)
+        self.assertFalse(self.can_reach_location(complete_location_name(level)))
+        self.collect_by_name(level_unlock_name(level))
+        self.assertTrue(self.can_reach_location(complete_location_name(level)))
+
+    def test_free_play_needs_abilities(self) -> None:
+        level = STORY_LEVELS[0]
+        self.assertFalse(self.can_reach_location(peril_location_name(level)))
+        for ability in level.freeplay_abilities:
+            name = next(character.name for character in self.world.logic_characters()
+                        if ability in character.abilities)
+            self.collect_by_name(name)
+        self.assertTrue(self.can_reach_location(peril_location_name(level)))
+
+
+class TestNoStartingLevels(LMSHTestBase):
+    options = {"starting_levels": 0}
+
+    def test_goal_needs_all_story_levels(self) -> None:
+        unlocks = [level_unlock_name(level) for level in STORY_LEVELS[1:]]
+        self.collect_by_name(unlocks[:-1])
+        self.assertFalse(self.multiworld.can_beat_game(self.multiworld.state))
+        self.collect_by_name(unlocks[-1])
+        self.assertTrue(self.multiworld.can_beat_game(self.multiworld.state))
+
+
+class TestShortGoal(LMSHTestBase):
+    options = {"story_levels_for_goal": 1, "starting_levels": 0}
+
+    def test_final_level_alone_wins(self) -> None:
+        self.collect_by_name(level_unlock_name(FINAL_LEVEL))
+        self.assertTrue(self.multiworld.can_beat_game(self.multiworld.state))
+
+
+class TestNoMinikits(LMSHTestBase):
+    options = {"minikit_checks": False}
+
+    def test_pool_fits(self) -> None:
+        self.assertEqual(len(self.location_names()), 15 * 3)
+        self.assertEqual(len(self.world_item_names()), 15 * 3)
+        self.assertEqual(len(self.world.shuffled_characters) + len(self.world.shuffled_red_bricks), 45 - 12)
+
+
+class TestBonusLevels(LMSHTestBase):
+    options = {"bonus_levels": True}
+
+    def test_bonus_locations(self) -> None:
+        names = self.location_names()
+        self.assertEqual(len(names), 15 * 13 + 11 * 4)
+        self.assertIn(level_unlock_name(BONUS_LEVELS[0]), self.world_item_names())
+
+
+class TestDLCCharacters(LMSHTestBase):
+    options = {"dlc_characters": True, "starting_characters": ["Thanos"]}
+
+    def test_dlc_start(self) -> None:
+        self.assertIn("Thanos", [item.name for item in self.multiworld.precollected_items[self.player]])
+        self.assertTrue(CHARACTER_BY_NAME["Thanos"].dlc)
+
+
+class TestNoStartingCharacters(LMSHTestBase):
+    options = {"starting_characters": []}
