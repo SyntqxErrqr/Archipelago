@@ -34,6 +34,15 @@ class TestData(unittest.TestCase):
         indices = [character.collection_index for character in CHARACTERS]
         self.assertEqual(len(set(indices)), len(indices))
 
+    def test_game_ids(self) -> None:
+        ids = [character.game_id for character in BASE_GAME_CHARACTERS]
+        self.assertNotIn(None, ids)
+        self.assertEqual(len(set(ids)), len(ids))
+        by_name = {character.name: character.game_id for character in CHARACTERS}
+        # checked in game by entering their codes
+        self.assertEqual(by_name["Iron Man (Heartbreaker)"], 102)
+        self.assertEqual(by_name["Spider-Man (F.F.)"], 188)
+
     def test_abilities_are_known(self) -> None:
         for character in CHARACTERS:
             self.assertLessEqual(character.abilities, set(ABILITIES))

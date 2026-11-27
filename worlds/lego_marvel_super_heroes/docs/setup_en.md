@@ -24,6 +24,15 @@ the game.
 
 The client finds the running game on its own. If you restart the game, the client reconnects to it.
 
+## Current state
+
+This world is a work in progress. The client currently:
+
+- keeps every shuffled character locked until you receive it (and unlocks your starting characters), and
+- adds Studs items to your banked studs (shown in the hub, not on the in-level counter).
+
+It does not yet send checks, lock levels or give Red Bricks, so seeds can't be played through yet.
+
 ## Troubleshooting
 
 - The client only supports the current Steam version of the game.
