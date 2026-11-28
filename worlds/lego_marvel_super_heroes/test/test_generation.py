@@ -105,7 +105,7 @@ class TestBonusLevels(LMSHTestBase):
 
     def test_bonus_locations(self) -> None:
         names = self.location_names()
-        self.assertEqual(len(names), 15 * 13 + 11 * 4 + STORY_UNLOCKS + BONUS_UNLOCKS)
+        self.assertEqual(len(names), 15 * 13 + 11 * 3 + STORY_UNLOCKS + BONUS_UNLOCKS)
         self.assertIn(level_unlock_name(BONUS_LEVELS[0]), self.world_item_names())
 
 

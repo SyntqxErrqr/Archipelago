@@ -71,6 +71,13 @@ OFFSET_RED_BRICK = 3
 OFFSET_MINIKIT = 10  # + minikit number (1-10)
 
 RED_BRICK_LABELS: tuple[str, ...] = tuple(RED_BRICKS)
+"""Every cheat; item ids follow this order. Only BONUS_LEVEL_RED_BRICKS are real Red Bricks."""
+BONUS_LEVEL_RED_BRICKS: tuple[str, ...] = tuple(
+    label for label, name in RED_BRICKS.items() if any(level.red_brick == name for level in BONUS_LEVELS))
+"""The 11 cheats found as Red Bricks (one per bonus level); the hub's pause screen counts 11. The other cheats, such as
+Studs x2, are bought without a Red Brick."""
+RED_BRICK_ITEMS = False
+"""Red Brick items stay out of the pool until the client can give them in game."""
 
 CHARACTER_BY_NAME: dict[str, Character] = {character.name: character for character in CHARACTERS}
 CHARACTER_BY_INDEX: dict[int, Character] = {character.collection_index: character for character in CHARACTERS}
@@ -148,7 +155,7 @@ __all__ = [
     "ITEM_ID_CHARACTER_BASE", "ITEM_ID_RED_BRICK_BASE", "ITEM_ID_STORY_LEVEL_BASE", "ITEM_ID_STUDS",
     "ITEM_NAME_TO_ID", "LOCATION_ID_BONUS_BASE", "LOCATION_ID_STORY_BASE", "LOCATION_NAME_TO_ID", "Level",
     "MINIKITS_PER_LEVEL", "OFFSET_COMPLETE", "OFFSET_MINIKIT", "OFFSET_PERIL", "OFFSET_RED_BRICK",
-    "OFFSET_TRUE_BELIEVER", "RED_BRICKS", "RED_BRICK_LABELS", "STORY_LEVELS", "STUDS", "STUDS_PER_ITEM", "VICTORY",
+    "OFFSET_TRUE_BELIEVER", "BONUS_LEVEL_RED_BRICKS", "RED_BRICKS", "RED_BRICK_ITEMS", "RED_BRICK_LABELS", "STORY_LEVELS", "STUDS", "STUDS_PER_ITEM", "VICTORY",
     "complete_location_name", "level_location_ids", "level_unlock_name", "minikit_location_name",
     "peril_location_name", "red_brick_item_name", "red_brick_location_name", "true_believer_location_name",
 ]

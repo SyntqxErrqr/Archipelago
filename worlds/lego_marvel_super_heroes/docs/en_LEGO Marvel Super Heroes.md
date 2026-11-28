@@ -16,7 +16,7 @@ Story levels and characters become items.
 - **Characters**: most playable characters are items. You start with a few (Iron Man (Mark 6), Hulk and Spider-Man by
   default). Characters you haven't received stay locked even if the story would normally unlock them. When there are
   more characters than locations, the extra characters keep their usual unlock (story, token or shop).
-- **Red Bricks**: cheats such as Studs x2 can also be items. You still buy them in the shop as usual.
+- **Red Bricks** are not shuffled yet; they work as in the base game.
 - **Studs** fill any leftover slots.
 
 ## What counts as a check?
@@ -33,8 +33,8 @@ Characters are checks too: "Unlock <character>" is sent when you complete the le
 game, either by joining you (Wolverine after The Raft) or by becoming buyable (Sandman after Sand Central Station).
 Characters that need a token or a story event don't have a check yet.
 
-With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer, Stan
-Lee in Peril and Red Brick checks, and each needs its own Unlock item.
+With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer and Stan
+Lee in Peril checks, and each needs its own Unlock item. (Not tested in game yet.)
 
 ## How does the logic work?
 
@@ -51,7 +51,7 @@ For Goal (all 15 by default).
 
 ## Which items can be in another player's world?
 
-Any level unlock, character, Red Brick or Studs.
+Any level unlock, character or Studs.
 
 ## What does another world's item look like in LEGO Marvel Super Heroes?
 

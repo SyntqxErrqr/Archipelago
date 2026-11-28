@@ -12,6 +12,7 @@ from . import items, locations
 from .data import (
     ABILITIES,
     BASE_GAME_CHARACTERS,
+    BONUS_LEVEL_RED_BRICKS,
     BONUS_LEVELS,
     CHARACTER_BY_INDEX,
     CHARACTER_BY_NAME,
@@ -22,6 +23,7 @@ from .data import (
     GAME_NAME,
     ITEM_NAME_TO_ID,
     LOCATION_NAME_TO_ID,
+    RED_BRICK_ITEMS,
     RED_BRICK_LABELS,
     STORY_LEVELS,
     STUDS,
@@ -117,7 +119,7 @@ class LMSHWorld(World):
 
     def free_play_location_names(self, level: Level, bonus: bool) -> list[str]:
         names = [peril_location_name(level)]
-        if bonus and level.red_brick:
+        if bonus and level.red_brick and RED_BRICK_ITEMS:  # the client can't see Red Bricks yet
             names.append(red_brick_location_name(level))
         if not bonus and self.options.minikit_checks:
             names += [minikit_location_name(level, number) for number in range(1, level.minikits + 1)]
@@ -149,9 +151,9 @@ class LMSHWorld(World):
 
     def pick_item_pool(self, candidates: list[Character]) -> None:
         """
-        Every level unlock is an item. Characters and Red Bricks fill the remaining locations, starting with enough
-        characters to cover every ability free play needs. Characters and Red Bricks that don't fit keep the unlock
-        the base game gives them.
+        Every level unlock is an item. Characters (and Red Bricks, once the client supports them) fill the remaining
+        locations, starting with enough characters to cover every ability free play needs. Characters that don't fit
+        keep the unlock the base game gives them; Studs fill whatever is left.
         """
         slots = self.location_count() - len(self.level_unlock_names())
         covered = {ability for character in self.starting_characters for ability in character.abilities}
@@ -168,7 +170,8 @@ class LMSHWorld(World):
                             f"{slots} locations for them.")
 
         rest: list[Character | str] = [character for character in candidates if character not in key]
-        rest += RED_BRICK_LABELS
+        if RED_BRICK_ITEMS:
+            rest += BONUS_LEVEL_RED_BRICKS
         self.random.shuffle(rest)
         chosen = rest[:slots - len(key)]
         if len(chosen) < len(rest):
