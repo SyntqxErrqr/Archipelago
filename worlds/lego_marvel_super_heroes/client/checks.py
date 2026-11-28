@@ -78,6 +78,14 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], 
     return done
 
 
+def entered_closed_levels(records: Sequence[bytes], slot_data: Mapping[str, Any],
+                          received: Collection[int]) -> list[Level]:
+    """Levels the game says have been entered but whose Unlock hasn't been received (their checks are being held)."""
+    return [level for level, bonus in levels_in_play(slot_data)
+            if records[level.area_id][mm.RECORD_ENTERED] & mm.FLAG_ENTERED
+            and not is_open(level, bonus, slot_data, received)]
+
+
 def goal_reached(records: Sequence[bytes], slot_data: Mapping[str, Any], received: Collection[int]) -> bool:
     """The final level is open and complete, and so are at least story_levels_for_goal story levels."""
     if not (is_open(FINAL_LEVEL, False, slot_data, received) and is_complete(records[FINAL_LEVEL.area_id])):

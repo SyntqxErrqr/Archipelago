@@ -24,7 +24,7 @@ from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser,
 from NetUtils import ClientStatus, NetworkItem
 
 from ..data import CHARACTER_BY_INDEX, GAME_NAME, ITEM_ID_CHARACTER_BASE, ITEM_ID_STUDS, STUDS_PER_ITEM
-from .checks import MAX_AREA_ID, completed_locations, goal_reached
+from .checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached
 from .game import Game, GameNotRunning, UnsupportedGameVersion, set_unlocked
 
 logger = logging.getLogger("Client")
@@ -62,6 +62,7 @@ class LMSHContext(CommonContext):
         self.items_applied = 0
         self.warned_unimplemented = False
         self.warned_unknown_ids = False
+        self.warned_levels: set[str] = set()
 
     # ---- server ----
 
@@ -167,6 +168,11 @@ class LMSHContext(CommonContext):
         new = completed_locations(records, self.slot_data, received) & self.missing_locations
         if new:
             await self.check_locations(new)
+        for level in entered_closed_levels(records, self.slot_data, received):
+            if level.name not in self.warned_levels:
+                self.warned_levels.add(level.name)
+                logger.info(f"You've played {level.name} before receiving its Unlock: its checks will be sent once "
+                            f"the Unlock arrives.")
         if not self.finished_game and goal_reached(records, self.slot_data, received):
             self.finished_game = True
             await self.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])

@@ -1,6 +1,6 @@
 import unittest
 
-from ..client.checks import MAX_AREA_ID, completed_locations, goal_reached
+from ..client.checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached
 from ..data import (
     CHARACTER_BY_NAME,
     FINAL_LEVEL,
@@ -72,6 +72,15 @@ class TestClientChecks(unittest.TestCase):
         done = completed_locations(records, SLOT_DATA, {ITEM_ID_STORY_LEVEL_BASE + level.number})
         self.assertLessEqual(ids(complete_location_name(level), true_believer_location_name(level),
                                  character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"])), done)
+
+    def test_entered_closed_levels(self) -> None:
+        records = blank_records()
+        oscorp = STORY_LEVELS[2]
+        records[oscorp.area_id] = bytes([0, 0, 0, 0, 0, 0x40]) + bytes(18)  # entered, as recorded in game
+        self.assertEqual(entered_closed_levels(records, {**SLOT_DATA, "starting_levels": []}, set()), [oscorp])
+        self.assertEqual(entered_closed_levels(records, SLOT_DATA, set()), [])  # a starting level here
+        self.assertEqual(entered_closed_levels(records, {**SLOT_DATA, "starting_levels": []},
+                                               {ITEM_ID_STORY_LEVEL_BASE + oscorp.number}), [])
 
     def test_goal(self) -> None:
         records = blank_records()

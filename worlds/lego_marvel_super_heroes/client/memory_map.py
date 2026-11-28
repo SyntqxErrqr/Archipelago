@@ -28,7 +28,8 @@ Verified in game (2026-11-26):
     +0x00  story completed (non-zero)
     +0x03  minikits collected, a count (verified: 1 after collecting one in Times Square Off; the game clamps it
            to 10 at exe+0x512F4 and copies it to/from the in-level counter at exe+0x5596F / exe+0xC7375)
-    +0x05  bit 0x40: the area has been entered (set by the level loader at exe+0x9BF605; not a gate)
+    +0x05  bit 0x40: the area has been entered (set by the level loader at exe+0x9BF605 as a level starts, seen for
+           Exploratory Laboratory when the story moved into it; not a gate)
     +0x06  bit 0x20: True Believer; bit 0x80: Stan Lee rescued.
   The Stan Lee bit was identified from the completion-% routine (exe+0x862DE9 tests +6 & 0x80 only for areas whose
   definition has the has_peril flag, which the areas.txt parser at exe+0x907464 stores as bit 0x01 of +0x27D).
@@ -36,7 +37,10 @@ Verified in game (2026-11-26):
   Story level records also hold a float 600.0 at +0x10. Bonus-level records follow the same indexing but are untested.
 - Characters: completing a level sets the unlock bit + byte for characters it gives you (Hulk, Spider-Man, ...) and
   only the bit for characters it makes buyable (Sandman, Roxxon Guard after level 1): the bitfield means "available",
-  the byte array "owned".
+  the byte array "owned". Story-event characters arrive as the next story section starts (Black Widow, id 81, and
+  Hawkeye, id 87, as the story moved from Times Square Off to Exploratory Laboratory).
+- Story progress checkpoints seem to live in bitfields around live + 0x1435C..0x1436E (they change as hub cutscenes
+  play and level checkpoints are reached); not decoded.
 
 Not found yet: Red Brick collected/bought flags, the current area, and a way to keep a level from starting.
 """
@@ -54,6 +58,8 @@ AREA_RECORDS = 0x3D1C
 AREA_RECORD_SIZE = 0x18
 RECORD_STORY_COMPLETE = 0x00
 RECORD_MINIKITS = 0x03
+RECORD_ENTERED = 0x05
+FLAG_ENTERED = 0x40
 RECORD_FLAGS = 0x06
 FLAG_TRUE_BELIEVER = 0x20
 FLAG_STAN_LEE = 0x80
