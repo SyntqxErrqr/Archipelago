@@ -16,8 +16,10 @@ from ..data import (
 
 SLOT_DATA = {"minikit_checks": True, "bonus_levels": False, "story_levels_for_goal": 15, "starting_levels": [3]}
 ALL_LEVELS = {ITEM_ID_STORY_LEVEL_BASE + level.number for level in STORY_LEVELS}
-# Sand Central Station's record after finishing it with True Believer and Stan Lee (read from the game).
+# Records read from the game: Sand Central Station finished with True Believer and Stan Lee, and Times Square Off
+# finished with True Believer and one minikit.
 SAND_CENTRAL_DONE = bytes.fromhex("01000000" "0040a000" "0000000000000000" "00001644" "00000000")
+TIMES_SQUARE_DONE = bytes.fromhex("01000001" "00402000" "0000000000000000" "00001644" "00000000")
 
 
 def blank_records() -> list[bytes]:
@@ -47,10 +49,20 @@ class TestClientChecks(unittest.TestCase):
     def test_minikit_count(self) -> None:
         records = blank_records()
         level = STORY_LEVELS[2]
-        records[level.area_id] = bytes([0, 0, 0, 0, 0, 0, 3]) + bytes(17)
+        records[level.area_id] = bytes([0, 0, 0, 3]) + bytes(20)
         done = completed_locations(records, SLOT_DATA, set())  # level 3 is a starting level here
         self.assertEqual(done, ids(*(minikit_location_name(level, n) for n in (1, 2, 3))))
         self.assertEqual(completed_locations(records, {**SLOT_DATA, "minikit_checks": False}, set()), set())
+
+    def test_recorded_second_level(self) -> None:
+        records = blank_records()
+        level = STORY_LEVELS[1]
+        records[level.area_id] = TIMES_SQUARE_DONE
+        done = completed_locations(records, SLOT_DATA, {ITEM_ID_STORY_LEVEL_BASE + level.number})
+        self.assertEqual(done, ids(complete_location_name(level), true_believer_location_name(level),
+                                   minikit_location_name(level, 1),
+                                   *(character_unlock_location_name(CHARACTER_BY_NAME[name])
+                                     for name in ("Doctor Octopus", "H.E.R.B.I.E.", "Black Widow", "Hawkeye"))))
 
     def test_checks_wait_for_the_unlock(self) -> None:
         records = blank_records()

@@ -26,11 +26,13 @@ Verified in game (2026-11-26):
   holds 0x18-byte records, one per area, indexed by the area's line in levels/areas.txt minus one (story level 1,
   areas.txt index 17, is at live + 0x3E9C). Fields:
     +0x00  story completed (non-zero)
-    +0x05  bit 0x40: unlocked (set for level 1 at load; after level 1, area 1 got it too)
-    +0x06  low nibble: minikits collected (a count); bit 0x20: True Believer; bit 0x80: Stan Lee rescued.
+    +0x03  minikits collected, a count (verified: 1 after collecting one in Times Square Off; the game clamps it
+           to 10 at exe+0x512F4 and copies it to/from the in-level counter at exe+0x5596F / exe+0xC7375)
+    +0x05  bit 0x40: the area has been entered (set by the level loader at exe+0x9BF605; not a gate)
+    +0x06  bit 0x20: True Believer; bit 0x80: Stan Lee rescued.
   The Stan Lee bit was identified from the completion-% routine (exe+0x862DE9 tests +6 & 0x80 only for areas whose
   definition has the has_peril flag, which the areas.txt parser at exe+0x907464 stores as bit 0x01 of +0x27D).
-  The minikit nibble is read at exe+0x8628EE for areas with the minikit flag.
+  The low nibble of +0x06 (read at exe+0x8628EE) is something else, not minikits.
   Story level records also hold a float 600.0 at +0x10. Bonus-level records follow the same indexing but are untested.
 - Characters: completing a level sets the unlock bit + byte for characters it gives you (Hulk, Spider-Man, ...) and
   only the bit for characters it makes buyable (Sandman, Roxxon Guard after level 1): the bitfield means "available",
@@ -51,8 +53,8 @@ CHAR_UNLOCK_BYTES = 0x13E6C
 AREA_RECORDS = 0x3D1C
 AREA_RECORD_SIZE = 0x18
 RECORD_STORY_COMPLETE = 0x00
+RECORD_MINIKITS = 0x03
 RECORD_FLAGS = 0x06
-FLAG_MINIKIT_COUNT = 0x0F
 FLAG_TRUE_BELIEVER = 0x20
 FLAG_STAN_LEE = 0x80
 ALWAYS_UNLOCKED_ID = 262

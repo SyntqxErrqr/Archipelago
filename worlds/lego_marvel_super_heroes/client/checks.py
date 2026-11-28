@@ -70,7 +70,7 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], 
         if flags & mm.FLAG_STAN_LEE:
             done.add(base + OFFSET_PERIL)
         if not bonus and slot_data.get("minikit_checks"):
-            for number in range(1, min(flags & mm.FLAG_MINIKIT_COUNT, level.minikits) + 1):
+            for number in range(1, min(record[mm.RECORD_MINIKITS], level.minikits) + 1):
                 done.add(base + OFFSET_MINIKIT + number)
     for character, place in CHARACTER_UNLOCK_LEVELS.items():
         if place in complete_levels:
