@@ -1,13 +1,22 @@
-"""Which locations the game's area records say are done. No game access here, so it can be tested on its own."""
+"""
+Which locations the game's area records say are done. No game access here, so it can be tested on its own.
+
+The game's story is linear and the client can't open levels out of order, so you play story levels in the game's
+order whatever you have received. A level's checks only count once you have its Unlock (or it is open from the
+start); anything already done there is sent as soon as the Unlock arrives.
+"""
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from ..data import (
     BONUS_LEVELS,
     CHARACTER_UNLOCK_LEVELS,
     FINAL_LEVEL,
+    FIRST_LEVEL,
+    ITEM_ID_BONUS_LEVEL_BASE,
+    ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_ID_BONUS_BASE,
     LOCATION_ID_CHARACTER_UNLOCK_BASE,
     LOCATION_ID_STORY_BASE,
@@ -32,11 +41,24 @@ def is_complete(record: bytes) -> bool:
     return record[mm.RECORD_STORY_COMPLETE] != 0
 
 
-def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any]) -> set[int]:
-    """Location ids the records show as done. The server ignores ids that aren't in the seed."""
+def is_open(level: Level, bonus: bool, slot_data: Mapping[str, Any], received: Collection[int]) -> bool:
+    """Whether the player has access to the level in the seed: open from the start or its Unlock received."""
+    if bonus:
+        return ITEM_ID_BONUS_LEVEL_BASE + level.number in received
+    return (level is FIRST_LEVEL or level.number in slot_data.get("starting_levels", ())
+            or ITEM_ID_STORY_LEVEL_BASE + level.number in received)
+
+
+def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], received: Collection[int]) -> set[int]:
+    """
+    Location ids the records show as done, for levels the player has access to (received holds received item ids).
+    The server ignores ids that aren't in the seed.
+    """
     done: set[int] = set()
     complete_levels: set[tuple[Level, bool]] = set()
     for level, bonus in levels_in_play(slot_data):
+        if not is_open(level, bonus, slot_data, received):
+            continue
         record = records[level.area_id]
         base = (LOCATION_ID_BONUS_BASE if bonus else LOCATION_ID_STORY_BASE) + level.number * 100
         flags = record[mm.RECORD_FLAGS]
@@ -56,9 +78,10 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any]) 
     return done
 
 
-def goal_reached(records: Sequence[bytes], slot_data: Mapping[str, Any]) -> bool:
-    """The final level is complete and at least story_levels_for_goal story levels are."""
-    if not is_complete(records[FINAL_LEVEL.area_id]):
+def goal_reached(records: Sequence[bytes], slot_data: Mapping[str, Any], received: Collection[int]) -> bool:
+    """The final level is open and complete, and so are at least story_levels_for_goal story levels."""
+    if not (is_open(FINAL_LEVEL, False, slot_data, received) and is_complete(records[FINAL_LEVEL.area_id])):
         return False
-    completed = sum(1 for level in STORY_LEVELS if is_complete(records[level.area_id]))
+    completed = sum(1 for level in STORY_LEVELS
+                    if is_open(level, False, slot_data, received) and is_complete(records[level.area_id]))
     return completed >= int(slot_data.get("story_levels_for_goal", len(STORY_LEVELS)))

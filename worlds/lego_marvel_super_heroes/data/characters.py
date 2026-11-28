@@ -157,7 +157,7 @@ CHARACTERS: tuple[Character, ...] = (
     _c(134, 94, "sandman", "Sandman", ("Sand Travel", "Vent Travel"), "complete 1GrandCentral", 175000),
     _c(135, 117, "Goon_Sandman", "Sandman Goon", ("Sand Travel",), "token", 150000),
     _c(136, 187, "SheHulk", "She-Hulk", ("Smash", "Super Strength"), "token", 150000),
-    _c(137, 204, "ShieldWorker1", "[[S.H.I.E.L.D.]] Agent", (), "token", 150000),
+    _c(137, 204, "ShieldWorker1", "S.H.I.E.L.D. Agent", (), "token", 150000),
     _c(138, 124, "Shocker", "Shocker", (), "complete 1INTFederalBank", 150000),
     _c(139, 261, "SilverSamurai", "Silver Samurai", (), "token", 150000),
     _c(140, 130, "SilverSurfer", "Silver Surfer", ("Cosmic Power", "Flight"), "token", 1000000),

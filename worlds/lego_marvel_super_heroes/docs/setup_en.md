@@ -32,8 +32,8 @@ This world is a work in progress. The client currently:
 - keeps every shuffled character locked until you receive it (and unlocks your starting characters), and
 - adds Studs items to your banked studs (shown in the hub, not on the in-level counter).
 
-It does not yet lock or open levels, so only story levels the game itself has opened can be played, and it doesn't
-give Red Bricks.
+Story levels play in the game's usual order; a level's checks are held back until you receive its Unlock and then
+sent automatically. Red Bricks aren't given in game yet.
 
 ## Troubleshooting
 

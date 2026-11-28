@@ -3,12 +3,13 @@ LEGO Marvel Super Heroes client: attaches to the running game (LEGOMARVEL.exe) a
 
 What it does so far:
 - Sends checks for completed levels, True Believer, Stan Lee, minikits (by count) and character unlocks, read from
-  the game's area records, and the goal once Galactus is beaten.
+  the game's area records, and the goal once Galactus is beaten. A level's checks wait until its Unlock has been
+  received (the story is linear, so levels can't be opened out of order); see checks.py.
 - Studs items are added to the game's stud wallet.
 - Every shuffled character is kept locked until its item arrives (and unlocked once it has), including characters
   the story would unlock on its own. Starting characters are unlocked.
 
-Not done yet, because the memory addresses haven't been found (see memory_map.py): locking levels and Red Bricks.
+Not done yet, because the memory addresses haven't been found (see memory_map.py): Red Bricks.
 """
 from __future__ import annotations
 
@@ -76,8 +77,8 @@ class LMSHContext(CommonContext):
             self.items_applied = self.load_state().get("items_applied", 0)
             if not self.warned_unimplemented:
                 self.warned_unimplemented = True
-                logger.warning("This client doesn't lock levels or give Red Bricks yet: you can play any story "
-                               "level the game lets you, so stick to the ones you have received.")
+                logger.warning("Story levels play in the game's usual order; a level's checks are sent once you "
+                               "have received its Unlock. Red Bricks aren't given in game yet.")
 
     async def disconnect(self, allow_autoreconnect: bool = False) -> None:
         self.slot_data = {}
@@ -162,10 +163,11 @@ class LMSHContext(CommonContext):
 
     async def send_checks(self, game: Game, data: int) -> None:
         records = game.area_records(data, MAX_AREA_ID)
-        new = completed_locations(records, self.slot_data) & self.missing_locations
+        received = {item.item for item in self.items_received}
+        new = completed_locations(records, self.slot_data, received) & self.missing_locations
         if new:
             await self.check_locations(new)
-        if not self.finished_game and goal_reached(records, self.slot_data):
+        if not self.finished_game and goal_reached(records, self.slot_data, received):
             self.finished_game = True
             await self.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
             logger.info("Goal complete!")

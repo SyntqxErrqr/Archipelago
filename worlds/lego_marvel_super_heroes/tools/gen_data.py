@@ -7,7 +7,7 @@ import csv, io, json, os, re, sys
 S, OUT = sys.argv[1], sys.argv[2]
 G = os.path.join(S, 'gamedata')
 rows = list(csv.reader(io.StringIO(open(os.path.join(G, 'GAME.DAT/stuff/text/text.csv'), 'rb').read().decode('utf-8-sig', 'replace'))))
-text = {r[0].upper(): r[3] for r in rows[1:] if len(r) > 3}
+text = {r[0].upper(): r[3].replace('[[', '').replace(']]', '') for r in rows[1:] if len(r) > 3}  # [[...]] is text markup
 
 # Ability names used by areas.txt freeplayonly_abilities -> how the world names them.
 LOGIC_ABILITIES = {
@@ -88,6 +88,7 @@ for e in coll:
     if not display:
         print('no display name, skipped:', e['name'])
         continue
+    display = display.replace('[[', '').replace(']]', '')  # [[...]] is text markup
     abilities = sorted(LOGIC_ABILITIES[a] for a in LOGIC_ABILITIES if a in (e['abilities'] or []))
     if e['name'].lower() == 'captainamerica':
         abilities = sorted(set(abilities) | {'Shield Throw'})

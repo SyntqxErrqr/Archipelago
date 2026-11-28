@@ -4,6 +4,7 @@ from ..client.checks import MAX_AREA_ID, completed_locations, goal_reached
 from ..data import (
     CHARACTER_BY_NAME,
     FINAL_LEVEL,
+    ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_NAME_TO_ID,
     STORY_LEVELS,
     character_unlock_location_name,
@@ -13,7 +14,8 @@ from ..data import (
     true_believer_location_name,
 )
 
-SLOT_DATA = {"minikit_checks": True, "bonus_levels": False, "story_levels_for_goal": 15}
+SLOT_DATA = {"minikit_checks": True, "bonus_levels": False, "story_levels_for_goal": 15, "starting_levels": [3]}
+ALL_LEVELS = {ITEM_ID_STORY_LEVEL_BASE + level.number for level in STORY_LEVELS}
 # Sand Central Station's record after finishing it with True Believer and Stan Lee (read from the game).
 SAND_CENTRAL_DONE = bytes.fromhex("01000000" "0040a000" "0000000000000000" "00001644" "00000000")
 
@@ -28,13 +30,13 @@ def ids(*names: str) -> set[int]:
 
 class TestClientChecks(unittest.TestCase):
     def test_nothing_done(self) -> None:
-        self.assertEqual(completed_locations(blank_records(), SLOT_DATA), set())
+        self.assertEqual(completed_locations(blank_records(), SLOT_DATA, ALL_LEVELS), set())
 
     def test_recorded_first_level(self) -> None:
         records = blank_records()
         level = STORY_LEVELS[0]
         records[level.area_id] = SAND_CENTRAL_DONE
-        done = completed_locations(records, SLOT_DATA)
+        done = completed_locations(records, SLOT_DATA, set())  # always open
         expected = ids(complete_location_name(level), true_believer_location_name(level), peril_location_name(level),
                        character_unlock_location_name(CHARACTER_BY_NAME["Sandman"]),
                        character_unlock_location_name(CHARACTER_BY_NAME["Roxxon Guard"]))
@@ -46,15 +48,28 @@ class TestClientChecks(unittest.TestCase):
         records = blank_records()
         level = STORY_LEVELS[2]
         records[level.area_id] = bytes([0, 0, 0, 0, 0, 0, 3]) + bytes(17)
-        done = completed_locations(records, SLOT_DATA)
+        done = completed_locations(records, SLOT_DATA, set())  # level 3 is a starting level here
         self.assertEqual(done, ids(*(minikit_location_name(level, n) for n in (1, 2, 3))))
-        self.assertEqual(completed_locations(records, {**SLOT_DATA, "minikit_checks": False}), set())
+        self.assertEqual(completed_locations(records, {**SLOT_DATA, "minikit_checks": False}, set()), set())
+
+    def test_checks_wait_for_the_unlock(self) -> None:
+        records = blank_records()
+        level = STORY_LEVELS[3]
+        records[level.area_id] = SAND_CENTRAL_DONE
+        self.assertEqual(completed_locations(records, SLOT_DATA, set()), set())
+        done = completed_locations(records, SLOT_DATA, {ITEM_ID_STORY_LEVEL_BASE + level.number})
+        self.assertLessEqual(ids(complete_location_name(level), true_believer_location_name(level),
+                                 character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"])), done)
 
     def test_goal(self) -> None:
         records = blank_records()
         records[FINAL_LEVEL.area_id] = bytes([1]) + bytes(23)
-        self.assertFalse(goal_reached(records, SLOT_DATA))
-        self.assertTrue(goal_reached(records, {**SLOT_DATA, "story_levels_for_goal": 1}))
+        short_goal = {**SLOT_DATA, "story_levels_for_goal": 1}
+        self.assertFalse(goal_reached(records, short_goal, set()))  # final level not received
+        final = {ITEM_ID_STORY_LEVEL_BASE + FINAL_LEVEL.number}
+        self.assertTrue(goal_reached(records, short_goal, final))
+        self.assertFalse(goal_reached(records, SLOT_DATA, final))
         for level in STORY_LEVELS:
             records[level.area_id] = bytes([1]) + bytes(23)
-        self.assertTrue(goal_reached(records, SLOT_DATA))
+        self.assertFalse(goal_reached(records, SLOT_DATA, final))
+        self.assertTrue(goal_reached(records, SLOT_DATA, ALL_LEVELS))
