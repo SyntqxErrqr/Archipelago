@@ -31,7 +31,9 @@ For every story level:
 
 Characters are checks too: "Unlock <character>" is sent when you complete the level that unlocks them in the base
 game, either by joining you (Wolverine after The Raft) or by becoming buyable (Sandman after Sand Central Station).
-Characters that need a token or a story event don't have a check yet.
+Characters who join between levels count the same way (Captain America and Mister Fantastic after Sand Central
+Station, Black Widow and Hawkeye after Times Square Off). Characters that need a token, every Stan Lee or every Red
+Brick don't have a check yet.
 
 With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer and Stan
 Lee in Peril checks, and each needs its own Unlock item. (Not tested in game yet.)

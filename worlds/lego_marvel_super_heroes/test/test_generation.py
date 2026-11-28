@@ -31,6 +31,9 @@ class TestDefault(LMSHTestBase):
         self.assertIn(character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"]), names)
         self.assertNotIn(character_unlock_location_name(CHARACTER_BY_NAME["Hulk"]), names)  # starting character
         self.assertNotIn(character_unlock_location_name(CHARACTER_BY_NAME["Phoenix"]), names)  # bonus level
+        self.assertIn(character_unlock_location_name(CHARACTER_BY_NAME["Black Widow"]), names)  # story event
+        self.assertNotIn(character_unlock_location_name(CHARACTER_BY_NAME["Stan Lee"]), names)  # every Stan Lee
+        self.assertEqual(CHARACTER_UNLOCK_LEVELS[CHARACTER_BY_NAME["Invisible Woman"]], (STORY_LEVELS[7], False))
         wolverine = character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"])
         raft = STORY_LEVELS[3]
         if raft not in self.world.starting_levels:

@@ -101,11 +101,27 @@ def _level_for_area_name(area: str) -> tuple[Level, bool] | None:
     return (STORY_LEVELS[number - 1], False) if 1 <= number <= len(STORY_LEVELS) else None
 
 
+STORY_EVENT_UNLOCK_LEVELS: dict[str, int] = {
+    # From the hub script levels/manhattan/ai/level.sf, which adds these to the collection once the story is past
+    # the given level (and that level's follow-up hub cutscene has played). Stan Lee (every Stan Lee in Peril) and
+    # Deadpool (every Red Brick) are left out.
+    "captainamerica": 1,
+    "mrfantastic": 1,
+    "blackwidow": 2,
+    "hawkeye": 2,
+    "jeangrey": 7,
+    "cyclops": 7,
+    "InvisibleWoman": 8,
+}
+
+
 def character_unlock_level(character: Character) -> tuple[Level, bool] | None:
     """
     The level whose completion unlocks the character in the base game (story characters join, the others become
-    buyable), or None for characters unlocked by tokens, story events or Bonus_Marvel.
+    buyable), or None for characters unlocked by tokens, Bonus_Marvel, every Stan Lee or every Red Brick.
     """
+    if character.internal_name in STORY_EVENT_UNLOCK_LEVELS:
+        return STORY_LEVELS[STORY_EVENT_UNLOCK_LEVELS[character.internal_name] - 1], False
     kind, _, area = character.vanilla_unlock.partition(" ")
     if kind not in ("story", "complete"):
         return None
