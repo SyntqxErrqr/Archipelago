@@ -141,6 +141,8 @@ PLAYLIST_SONGS = tuple(song for song in SONGS if song.in_playlist)
 FINALE = SONG_BY_GAME_ID["towerBoss_3"]
 """Till It's Over, the end of the main story."""
 LOST_CHAPTER_BOSS = SONG_BY_GAME_ID["lost_chapter_boss"]
+ANNIHILATE = SONG_BY_GAME_ID["towerBoss_2"]
+"""The level before Till It's Over. It doesn't return to the map: it ends in a fake game over that starts the finale."""
 TUTORIAL_SONG = SONG_BY_GAME_ID["tuto_0"]
 """Corrupted, the tutorial level. The game always plays it on Normal, so the minimum difficulty doesn't apply to it."""
 
@@ -169,10 +171,12 @@ MAIN_STORY_SPOTS: tuple[Song, ...] = tuple(song for chapter in MAIN_CHAPTERS for
 """The main story's 26 level spots in map order, from the tutorial (open from the start) to Till It's Over."""
 LOST_CHAPTER_SPOTS: tuple[Song, ...] = chapter_songs(LOST_CHAPTER)
 """The Lost Chapter's 5 level spots in map order."""
-FIXED_SPOTS = frozenset({TUTORIAL_SONG, FINALE})
+FIXED_SPOTS = frozenset({TUTORIAL_SONG, ANNIHILATE, FINALE})
 """
 Spots Shuffle Story Songs leaves alone. The tutorial is built around teaching the controls (and holds the tutorial
-checkpoints), and Till It's Over ends the story.
+checkpoints), and Till It's Over ends the story. Annihilate runs straight into Till It's Over (its end is a fake game
+over that starts the finale, not a return to the map), so it can't play at another spot and no other song can take its
+place.
 """
 
 

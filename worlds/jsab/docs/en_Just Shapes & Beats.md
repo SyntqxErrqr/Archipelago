@@ -23,7 +23,7 @@ The **Lost Chapter** ("Anachronic Order") is left out by default. With the Lost 
 its five levels open one at a time with their own item, the **Progressive Lost Chapter Level**.
 
 With **Shuffle Story Songs** on, each level on the story map plays a random story song instead of its own, so the
-songs come in a new order (the map shows which song each level plays). The tutorial and Till It's Over stay in place;
+songs come in a new order (the map shows which song each level plays). The tutorial, Annihilate and Till It's Over stay in place;
 Lost Chapter songs join the shuffle when the Lost Chapter is included. Levels still open in map order.
 
 Songs you clear in Story mode open in Playlist mode, which is where S Rank checks are earned.

@@ -80,8 +80,8 @@ class TutorialCheckpoints(DefaultOnToggle):
 class ShuffleStorySongs(Toggle):
     """
     Story mode only. Each level on the story map plays a random story song instead of its own, so the story's songs come
-    in a new order. The tutorial (Corrupted) and the finale (Till It's Over) stay where they are. With the Lost Chapter
-    included, its songs are shuffled in with the rest.
+    in a new order. The tutorial (Corrupted) and the last two levels (Annihilate and Till It's Over) stay where they
+    are. With the Lost Chapter included, its songs are shuffled in with the rest.
     The levels still open in map order; only the song each one plays changes.
     """
     display_name = "Shuffle Story Songs"

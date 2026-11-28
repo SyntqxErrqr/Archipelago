@@ -1,4 +1,5 @@
 from ..data import (
+    ANNIHILATE,
     BEAT_SHARD,
     DASH,
     FINALE,
@@ -147,6 +148,7 @@ class TestStoryShuffledSongs(JSABTestBase):
         self.assertEqual(set(spot_songs), set(spots))
         self.assertEqual(sorted(spot_songs.values()), sorted(spots))
         self.assertIs(spot_songs[TUTORIAL_SONG], TUTORIAL_SONG)
+        self.assertIs(spot_songs[ANNIHILATE], ANNIHILATE)
         self.assertIs(spot_songs[FINALE], FINALE)
         self.assertTrue(any(spot is not song for spot, song in spot_songs.items()), "nothing was shuffled")
 
