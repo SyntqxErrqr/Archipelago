@@ -28,10 +28,12 @@ The client finds the running game on its own. If you restart the game, the clien
 
 This world is a work in progress. The client currently:
 
+- sends checks for completed levels, True Believer, Stan Lee, minikits and character unlocks, and your goal,
 - keeps every shuffled character locked until you receive it (and unlocks your starting characters), and
 - adds Studs items to your banked studs (shown in the hub, not on the in-level counter).
 
-It does not yet send checks, lock levels or give Red Bricks, so seeds can't be played through yet.
+It does not yet lock or open levels, so only story levels the game itself has opened can be played, and it doesn't
+give Red Bricks.
 
 ## Troubleshooting
 

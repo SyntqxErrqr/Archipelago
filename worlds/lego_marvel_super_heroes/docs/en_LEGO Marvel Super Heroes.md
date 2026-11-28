@@ -24,14 +24,20 @@ For every story level:
 - Completing it in Story mode
 - Reaching True Believer
 - Rescuing Stan Lee in Peril
-- Each of its 10 minikits (can be turned off)
+- Its minikits (can be turned off). The game only counts minikits per level, so "Minikit 3" means the third
+  minikit you collect in that level, whichever one it is.
+
+Characters are checks too: "Unlock <character>" is sent when you complete the level that unlocks them in the base
+game, either by joining you (Wolverine after The Raft) or by becoming buyable (Sandman after Sand Central Station).
+Characters that need a token or a story event don't have a check yet.
 
 With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer, Stan
 Lee in Peril and Red Brick checks, and each needs its own Unlock item.
 
 ## How does the logic work?
 
-Completing a level and True Believer only need the level, since Story mode gives you its characters. Stan Lee, the
+Completing a level, True Believer and character unlocks only need the level, since Story mode gives you its
+characters. Stan Lee, the
 minikits and Red Bricks are in logic once you also have characters with every ability the game lists for that level's
 free play (for example Magnetism, Flight or Super Sense). This is cautious: the game's list covers everything in the
 level, so many of these checks can really be done earlier.

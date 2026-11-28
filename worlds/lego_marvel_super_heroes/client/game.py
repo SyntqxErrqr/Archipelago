@@ -83,6 +83,12 @@ class Game:
         self.pm.write_bytes(data + mm.CHAR_UNLOCK_BITS, bytes(bits), len(bits))
         self.pm.write_bytes(data + mm.CHAR_UNLOCK_BYTES, bytes(flags), len(flags))
 
+    def area_records(self, data: int, max_area_id: int) -> list[bytes]:
+        """Area records for areas.txt indices 1..max_area_id; entry i is the record of area i (entry 0 is empty)."""
+        raw = self.pm.read_bytes(data + mm.AREA_RECORDS, mm.AREA_RECORD_SIZE * max_area_id)
+        size = mm.AREA_RECORD_SIZE
+        return [b""] + [raw[i * size:(i + 1) * size] for i in range(max_area_id)]
+
     # ---- other ----
 
     @property

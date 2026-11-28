@@ -22,8 +22,21 @@ Verified in game (2026-11-26):
 - CHEATS -> +CHEATS_ACTIVE: 64-bit mask of active Red Brick cheats; the stud pickup routine checks bits 0x4/0x8/...
   for the stud multipliers.
 
-Not found yet (need a finished level to diff): level completion, True Believer, Stan Lee and minikit flags, Red Brick
-collected/bought flags, the current area, and a way to keep a level from starting.
+- Area records (verified 2026-11-27 by finishing Sand Central Station with True Believer and Stan Lee): AREA_RECORDS
+  holds 0x18-byte records, one per area, indexed by the area's line in levels/areas.txt minus one (story level 1,
+  areas.txt index 17, is at live + 0x3E9C). Fields:
+    +0x00  story completed (non-zero)
+    +0x05  bit 0x40: unlocked (set for level 1 at load; after level 1, area 1 got it too)
+    +0x06  low nibble: minikits collected (a count); bit 0x20: True Believer; bit 0x80: Stan Lee rescued.
+  The Stan Lee bit was identified from the completion-% routine (exe+0x862DE9 tests +6 & 0x80 only for areas whose
+  definition has the has_peril flag, which the areas.txt parser at exe+0x907464 stores as bit 0x01 of +0x27D).
+  The minikit nibble is read at exe+0x8628EE for areas with the minikit flag.
+  Story level records also hold a float 600.0 at +0x10. Bonus-level records follow the same indexing but are untested.
+- Characters: completing a level sets the unlock bit + byte for characters it gives you (Hulk, Spider-Man, ...) and
+  only the bit for characters it makes buyable (Sandman, Roxxon Guard after level 1): the bitfield means "available",
+  the byte array "owned".
+
+Not found yet: Red Brick collected/bought flags, the current area, and a way to keep a level from starting.
 """
 
 EXE_NAME = "LEGOMARVEL.exe"
@@ -35,6 +48,13 @@ GAME_DATA_TO_SAVE = 0x10
 WALLET = 0x44F8
 CHAR_UNLOCK_BITS = 0x13DEC
 CHAR_UNLOCK_BYTES = 0x13E6C
+AREA_RECORDS = 0x3D1C
+AREA_RECORD_SIZE = 0x18
+RECORD_STORY_COMPLETE = 0x00
+RECORD_FLAGS = 0x06
+FLAG_MINIKIT_COUNT = 0x0F
+FLAG_TRUE_BELIEVER = 0x20
+FLAG_STAN_LEE = 0x80
 ALWAYS_UNLOCKED_ID = 262
 """Custom character slot 1: unlocked in every save, so a set bit means the game data is loaded."""
 

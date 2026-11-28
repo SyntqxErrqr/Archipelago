@@ -15,6 +15,7 @@ from .data import (
     BONUS_LEVELS,
     CHARACTER_BY_INDEX,
     CHARACTER_BY_NAME,
+    CHARACTER_UNLOCK_LEVELS,
     CHARACTERS,
     FINAL_LEVEL,
     FIRST_LEVEL,
@@ -28,6 +29,7 @@ from .data import (
     VICTORY,
     Character,
     Level,
+    character_unlock_location_name,
     complete_location_name,
     level_unlock_name,
     minikit_location_name,
@@ -121,11 +123,19 @@ class LMSHWorld(World):
             names += [minikit_location_name(level, number) for number in range(1, level.minikits + 1)]
         return names
 
-    def story_location_names(self, level: Level) -> list[str]:
-        return [complete_location_name(level), true_believer_location_name(level)]
+    def story_location_names(self, level: Level, bonus: bool) -> list[str]:
+        """Checks that only need the level: completing it, True Believer and the characters it unlocks."""
+        return [complete_location_name(level), true_believer_location_name(level),
+                *(character_unlock_location_name(character) for character in self.unlock_characters(level, bonus))]
+
+    def unlock_characters(self, level: Level, bonus: bool) -> list[Character]:
+        """Characters whose Unlock check is completing this level (story joins and characters it makes buyable)."""
+        allowed = CHARACTERS if self.options.dlc_characters else BASE_GAME_CHARACTERS
+        return [character for character in allowed if CHARACTER_UNLOCK_LEVELS.get(character) == (level, bonus)
+                and character not in self.starting_characters]
 
     def location_count(self) -> int:
-        return sum(len(self.story_location_names(level)) + len(self.free_play_location_names(level, bonus))
+        return sum(len(self.story_location_names(level, bonus)) + len(self.free_play_location_names(level, bonus))
                    for level, bonus in self.levels())
 
     def compute_needed_abilities(self) -> set[str]:
@@ -191,7 +201,7 @@ class LMSHWorld(World):
                 self.create_entrance(manhattan, region)
             else:
                 self.create_entrance(manhattan, region, Has(level_unlock_name(level)))
-            names = self.story_location_names(level) + self.free_play_location_names(level, bonus)
+            names = self.story_location_names(level, bonus) + self.free_play_location_names(level, bonus)
             region.add_locations({name: LOCATION_NAME_TO_ID[name] for name in names}, LMSHLocation)
             if level is FINAL_LEVEL:
                 region.add_event(GOAL_EVENT, VICTORY, location_type=LMSHLocation, item_type=LMSHItem)

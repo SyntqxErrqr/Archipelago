@@ -2,12 +2,13 @@
 LEGO Marvel Super Heroes client: attaches to the running game (LEGOMARVEL.exe) and talks to the Archipelago server.
 
 What it does so far:
+- Sends checks for completed levels, True Believer, Stan Lee, minikits (by count) and character unlocks, read from
+  the game's area records, and the goal once Galactus is beaten.
 - Studs items are added to the game's stud wallet.
 - Every shuffled character is kept locked until its item arrives (and unlocked once it has), including characters
   the story would unlock on its own. Starting characters are unlocked.
 
-Not done yet, because the memory addresses haven't been found (see memory_map.py): sending checks, locking levels,
-Red Bricks and the goal.
+Not done yet, because the memory addresses haven't been found (see memory_map.py): locking levels and Red Bricks.
 """
 from __future__ import annotations
 
@@ -19,9 +20,10 @@ from typing import Any
 
 import Utils
 from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, gui_enabled, server_loop
-from NetUtils import NetworkItem
+from NetUtils import ClientStatus, NetworkItem
 
 from ..data import CHARACTER_BY_INDEX, GAME_NAME, ITEM_ID_CHARACTER_BASE, ITEM_ID_STUDS, STUDS_PER_ITEM
+from .checks import MAX_AREA_ID, completed_locations, goal_reached
 from .game import Game, GameNotRunning, UnsupportedGameVersion, set_unlocked
 
 logger = logging.getLogger("Client")
@@ -74,8 +76,8 @@ class LMSHContext(CommonContext):
             self.items_applied = self.load_state().get("items_applied", 0)
             if not self.warned_unimplemented:
                 self.warned_unimplemented = True
-                logger.warning("This client can't send checks or lock levels yet: only Studs and characters reach "
-                               "the game so far.")
+                logger.warning("This client doesn't lock levels or give Red Bricks yet: you can play any story "
+                               "level the game lets you, so stick to the ones you have received.")
 
     async def disconnect(self, allow_autoreconnect: bool = False) -> None:
         self.slot_data = {}
@@ -158,6 +160,16 @@ class LMSHContext(CommonContext):
         if new_bits != bits or new_flags != flags:
             game.write_character_unlocks(data, new_bits, new_flags)
 
+    async def send_checks(self, game: Game, data: int) -> None:
+        records = game.area_records(data, MAX_AREA_ID)
+        new = completed_locations(records, self.slot_data) & self.missing_locations
+        if new:
+            await self.check_locations(new)
+        if not self.finished_game and goal_reached(records, self.slot_data):
+            self.finished_game = True
+            await self.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
+            logger.info("Goal complete!")
+
     def make_gui(self):
         ui = super().make_gui()
         ui.base_title = "Archipelago LEGO Marvel Super Heroes Client"
@@ -174,6 +186,7 @@ async def game_loop(ctx: LMSHContext) -> None:
                 if data is not None:
                     ctx.apply_items(game, data)
                     ctx.sync_characters(game, data)
+                    await ctx.send_checks(game, data)
         except Exception:  # noqa: BLE001 - keep the loop alive; the game may close at any moment
             logger.exception("Error talking to the game")
             if ctx.game_process is not None:

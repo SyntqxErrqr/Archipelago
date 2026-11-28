@@ -1,6 +1,8 @@
 """Names, ids and lookup tables shared by the world and the client."""
 from __future__ import annotations
 
+import re
+
 from .characters import CHARACTERS, Character
 from .levels import BONUS_LEVELS, STORY_LEVELS, Level
 from .red_bricks import RED_BRICKS
@@ -61,6 +63,7 @@ ITEM_ID_STUDS = 4_000
 # Locations: base + level number * 100 + offset
 LOCATION_ID_STORY_BASE = 10_000
 LOCATION_ID_BONUS_BASE = 20_000
+LOCATION_ID_CHARACTER_UNLOCK_BASE = 30_000  # + collection index
 OFFSET_COMPLETE = 0
 OFFSET_TRUE_BELIEVER = 1
 OFFSET_PERIL = 2
@@ -73,6 +76,38 @@ CHARACTER_BY_NAME: dict[str, Character] = {character.name: character for charact
 CHARACTER_BY_INDEX: dict[int, Character] = {character.collection_index: character for character in CHARACTERS}
 BASE_GAME_CHARACTERS: tuple[Character, ...] = tuple(character for character in CHARACTERS if not character.dlc)
 DLC_CHARACTERS: tuple[Character, ...] = tuple(character for character in CHARACTERS if character.dlc)
+
+
+def character_unlock_location_name(character: Character) -> str:
+    return f"Unlock {character.name}"
+
+
+def _level_for_area_name(area: str) -> tuple[Level, bool] | None:
+    """The level a collection.txt area name ("4TheRaft", "13INTStarkTowerArea") refers to."""
+    match = re.match(r"(\d+)(INT)?", area)
+    if not match:
+        return None  # Bonus_Marvel and the like
+    number = int(match.group(1))
+    if match.group(2):
+        return next(((level, True) for level in BONUS_LEVELS if level.area.upper().startswith(f"LEVEL_{number}")
+                     and level.area[6 + len(str(number))].isalpha()), None)
+    return (STORY_LEVELS[number - 1], False) if 1 <= number <= len(STORY_LEVELS) else None
+
+
+def character_unlock_level(character: Character) -> tuple[Level, bool] | None:
+    """
+    The level whose completion unlocks the character in the base game (story characters join, the others become
+    buyable), or None for characters unlocked by tokens, story events or Bonus_Marvel.
+    """
+    kind, _, area = character.vanilla_unlock.partition(" ")
+    if kind not in ("story", "complete"):
+        return None
+    return _level_for_area_name(area)
+
+
+CHARACTER_UNLOCK_LEVELS: dict[Character, tuple[Level, bool]] = {
+    character: level for character in CHARACTERS if (level := character_unlock_level(character)) is not None
+}
 
 
 def level_location_ids(level: Level, bonus: bool) -> dict[str, int]:
@@ -101,10 +136,14 @@ ITEM_NAME_TO_ID: dict[str, int] = {
 LOCATION_NAME_TO_ID: dict[str, int] = {
     **{name: id_ for level in STORY_LEVELS for name, id_ in level_location_ids(level, False).items()},
     **{name: id_ for level in BONUS_LEVELS for name, id_ in level_location_ids(level, True).items()},
+    **{character_unlock_location_name(character): LOCATION_ID_CHARACTER_UNLOCK_BASE + character.collection_index
+       for character in CHARACTER_UNLOCK_LEVELS},
 }
 
 __all__ = [
     "ABILITIES", "BASE_GAME_CHARACTERS", "BONUS_LEVELS", "CHARACTERS", "CHARACTER_BY_INDEX", "CHARACTER_BY_NAME",
+    "CHARACTER_UNLOCK_LEVELS", "LOCATION_ID_CHARACTER_UNLOCK_BASE", "character_unlock_level",
+    "character_unlock_location_name",
     "Character", "DLC_CHARACTERS", "FINAL_LEVEL", "FIRST_LEVEL", "GAME_NAME", "ITEM_ID_BONUS_LEVEL_BASE",
     "ITEM_ID_CHARACTER_BASE", "ITEM_ID_RED_BRICK_BASE", "ITEM_ID_STORY_LEVEL_BASE", "ITEM_ID_STUDS",
     "ITEM_NAME_TO_ID", "LOCATION_ID_BONUS_BASE", "LOCATION_ID_STORY_BASE", "LOCATION_NAME_TO_ID", "Level",

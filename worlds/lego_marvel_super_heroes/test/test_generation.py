@@ -1,8 +1,10 @@
 from ..data import (
     BONUS_LEVELS,
     CHARACTER_BY_NAME,
+    CHARACTER_UNLOCK_LEVELS,
     FINAL_LEVEL,
     STORY_LEVELS,
+    character_unlock_location_name,
     complete_location_name,
     level_unlock_name,
     minikit_location_name,
@@ -10,13 +12,31 @@ from ..data import (
 )
 from . import LMSHTestBase
 
+DEFAULT_STARTING_CHARACTERS = {"Hulk", "Iron Man (Mark 6)", "Spider-Man"}
+STORY_UNLOCKS = sum(1 for character, (_, bonus) in CHARACTER_UNLOCK_LEVELS.items()
+                    if not bonus and not character.dlc and character.name not in DEFAULT_STARTING_CHARACTERS)
+BONUS_UNLOCKS = sum(1 for character, (_, bonus) in CHARACTER_UNLOCK_LEVELS.items() if bonus and not character.dlc)
+
 
 class TestDefault(LMSHTestBase):
     def test_locations(self) -> None:
         names = self.location_names()
-        self.assertEqual(len(names), 15 * 13)
+        self.assertEqual(len(names), 15 * 13 + STORY_UNLOCKS)
         self.assertIn(minikit_location_name(STORY_LEVELS[4], 10), names)
         self.assertFalse(any(name.startswith(BONUS_LEVELS[0].name) for name in names))
+
+    def test_character_unlocks(self) -> None:
+        names = self.location_names()
+        self.assertIn(character_unlock_location_name(CHARACTER_BY_NAME["Sandman"]), names)
+        self.assertIn(character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"]), names)
+        self.assertNotIn(character_unlock_location_name(CHARACTER_BY_NAME["Hulk"]), names)  # starting character
+        self.assertNotIn(character_unlock_location_name(CHARACTER_BY_NAME["Phoenix"]), names)  # bonus level
+        wolverine = character_unlock_location_name(CHARACTER_BY_NAME["Wolverine"])
+        raft = STORY_LEVELS[3]
+        if raft not in self.world.starting_levels:
+            self.assertFalse(self.can_reach_location(wolverine))
+            self.collect_by_name(level_unlock_name(raft))
+        self.assertTrue(self.can_reach_location(wolverine))
 
     def test_first_level_is_open(self) -> None:
         self.assertNotIn(level_unlock_name(STORY_LEVELS[0]), self.world_item_names())
@@ -74,9 +94,10 @@ class TestNoMinikits(LMSHTestBase):
     options = {"minikit_checks": False}
 
     def test_pool_fits(self) -> None:
-        self.assertEqual(len(self.location_names()), 15 * 3)
-        self.assertEqual(len(self.world_item_names()), 15 * 3)
-        self.assertEqual(len(self.world.shuffled_characters) + len(self.world.shuffled_red_bricks), 45 - 12)
+        locations = 15 * 3 + STORY_UNLOCKS
+        self.assertEqual(len(self.location_names()), locations)
+        self.assertEqual(len(self.world_item_names()), locations)
+        self.assertEqual(len(self.world.shuffled_characters) + len(self.world.shuffled_red_bricks), locations - 12)
 
 
 class TestBonusLevels(LMSHTestBase):
@@ -84,7 +105,7 @@ class TestBonusLevels(LMSHTestBase):
 
     def test_bonus_locations(self) -> None:
         names = self.location_names()
-        self.assertEqual(len(names), 15 * 13 + 11 * 4)
+        self.assertEqual(len(names), 15 * 13 + 11 * 4 + STORY_UNLOCKS + BONUS_UNLOCKS)
         self.assertIn(level_unlock_name(BONUS_LEVELS[0]), self.world_item_names())
 
 
