@@ -5,11 +5,15 @@ from ..data import (
     BASE_GAME_CHARACTERS,
     BONUS_LEVEL_RED_BRICKS,
     BONUS_LEVELS,
+    CHARACTER_BY_NAME,
+    CHARACTER_UNLOCK_LEVELS,
     CHARACTERS,
     ITEM_NAME_TO_ID,
     LOCATION_NAME_TO_ID,
     RED_BRICK_TABLE,
     STORY_LEVELS,
+    TOKEN_BY_CHARACTER,
+    TOKENS,
 )
 
 
@@ -53,6 +57,19 @@ class TestData(unittest.TestCase):
                 [red_brick] = [rb for rb in RED_BRICK_TABLE if rb.bonus_level == level.number]
                 self.assertEqual(red_brick.name, level.red_brick)
         self.assertEqual(ITEM_NAME_TO_ID["Studs x4 (Red Brick)"], 3_001)  # bit 1, checked in game
+
+    def test_tokens(self) -> None:
+        self.assertEqual(len(TOKENS), 74)
+        self.assertEqual(len({token.collection_index for token in TOKENS}), 74)
+        for character, token in TOKEN_BY_CHARACTER.items():
+            with self.subTest(character=character.name):
+                self.assertEqual(character.vanilla_unlock, "token")
+                self.assertIsNotNone(character.game_id)
+                self.assertNotIn(character, CHARACTER_UNLOCK_LEVELS)  # location ids are shared
+        leader = CHARACTER_BY_NAME["Leader"]
+        self.assertEqual((leader.game_id, TOKEN_BY_CHARACTER[leader].place), (95, "chartoken23"))  # checked in game
+        self.assertEqual(TOKEN_BY_CHARACTER[CHARACTER_BY_NAME["Moon Knight"]].bonus_level, 1)
+        self.assertEqual(TOKEN_BY_CHARACTER[CHARACTER_BY_NAME["The Thing (F.F.)"]].bonus_level, 7)  # Reptilian Ruckus
 
     def test_abilities_are_known(self) -> None:
         for character in CHARACTERS:

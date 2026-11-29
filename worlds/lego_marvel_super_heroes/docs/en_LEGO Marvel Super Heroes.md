@@ -34,8 +34,15 @@ For every story level:
 Characters are checks too: "Unlock <character>" is sent when you complete the level that unlocks them in the base
 game, either by joining you (Wolverine after The Raft) or by becoming buyable (Sandman after Sand Central Station).
 Characters who join between levels count the same way (Captain America and Mister Fantastic after Sand Central
-Station, Black Widow and Hawkeye after Times Square Off). Characters that need a token, every Stan Lee or every Red
-Brick don't have a check yet.
+Station, Black Widow and Hawkeye after Times Square Off). Characters that need every Stan Lee or every Red Brick
+don't have a check yet.
+
+With Token Checks on (the default), each of the 74 Character Tokens in Manhattan is a check, named
+"<character> Character Token": the token quests around the city, the character missions, the tokens inside the bonus
+levels, a skydive, the taxi missions and the Sentinel attack. Collecting the token sends the check. The game hides
+the token of a character you already have, so when you receive (or start with) a token character, its token check is
+sent for you. A token character you haven't received stays locked even after you find their token, and buying them
+in the character grid doesn't stick.
 
 With the Bonus Levels option on, the 11 bonus levels inside Manhattan's buildings add Complete, True Believer, Stan
 Lee in Peril and Red Brick checks, and each needs its own Unlock item. (The Red Brick check is read from the flag
@@ -49,6 +56,9 @@ minikits and Red Bricks are in logic once you also have characters with every ab
 free play (for example Magnetism, Flight or Super Sense). This is cautious: the game's list covers everything in the
 level, so many of these checks can really be done earlier.
 
+Character Tokens are in logic once you have characters with every ability, because what each token's challenge
+needs isn't mapped yet. A token inside a bonus level also needs that bonus level's Unlock when bonus levels are on.
+
 ## What is the goal?
 
 Defeat Galactus in The Good, the Bad and the Hungry after completing the number of story levels set by Story Levels
@@ -56,7 +66,7 @@ For Goal (all 15 by default).
 
 ## Which items can be in another player's world?
 
-Any level unlock, character or Studs.
+Any level unlock, character, Red Brick or Studs.
 
 ## What does another world's item look like in LEGO Marvel Super Heroes?
 

@@ -2,6 +2,8 @@ import unittest
 
 from ..client.checks import (
     MAX_AREA_ID,
+    MAX_TOKEN_GAME_ID,
+    collected_tokens,
     completed_locations,
     entered_closed_levels,
     goal_reached,
@@ -12,6 +14,7 @@ from ..data import (
     CHARACTER_BY_NAME,
     FINAL_LEVEL,
     ITEM_ID_BONUS_LEVEL_BASE,
+    ITEM_ID_CHARACTER_BASE,
     ITEM_ID_RED_BRICK_BASE,
     ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_NAME_TO_ID,
@@ -21,8 +24,10 @@ from ..data import (
     minikit_location_name,
     peril_location_name,
     red_brick_location_name,
+    token_location_name,
     true_believer_location_name,
 )
+from ..client.game import set_unlocked
 
 SLOT_DATA = {"minikit_checks": True, "bonus_levels": False, "story_levels_for_goal": 15, "starting_levels": [3]}
 ALL_LEVELS = {ITEM_ID_STORY_LEVEL_BASE + level.number for level in STORY_LEVELS}
@@ -100,6 +105,32 @@ class TestClientChecks(unittest.TestCase):
         self.assertEqual(red_bricks_bought_mask(fast_build | studs_x2, slot_data, {ITEM_ID_RED_BRICK_BASE + 1}),
                          studs_x4 | studs_x2)
         self.assertEqual(red_bricks_bought_mask(0, {}, set()), 0)
+
+    def test_collected_tokens(self) -> None:
+        leader = CHARACTER_BY_NAME["Leader"]  # game id 95: its token set bit 95, as seen in game
+        bits = bytearray(MAX_TOKEN_GAME_ID // 8 + 1)
+        bits[95 // 8] |= 1 << (95 % 8)
+        slot_data = {**SLOT_DATA, "token_checks": True}
+        self.assertEqual(collected_tokens(bytes(bits), slot_data, set()), ids(token_location_name(leader)))
+        self.assertEqual(collected_tokens(bytes(bits), {**SLOT_DATA, "token_checks": False}, set()), set())
+        # The game hides the token of a character you own, so having the character sends its token check.
+        nova = CHARACTER_BY_NAME["Nova"]
+        empty = bytes(len(bits))
+        self.assertEqual(collected_tokens(empty, slot_data, {ITEM_ID_CHARACTER_BASE + nova.collection_index}),
+                         ids(token_location_name(nova)))
+        self.assertEqual(collected_tokens(empty, {**slot_data, "starting_characters": [nova.collection_index]}, set()),
+                         ids(token_location_name(nova)))
+        self.assertEqual(collected_tokens(empty, slot_data, set()), set())
+
+    def test_token_characters_are_given_through_owned_only(self) -> None:
+        bits, flags = bytearray(16), bytearray(128)
+        set_unlocked(bits, flags, 95, True, owned_only=True)
+        self.assertEqual((bits[95 // 8], flags[95]), (0, 1))
+        bits[95 // 8] = 0x80  # token collected
+        set_unlocked(bits, flags, 95, False, owned_only=True)
+        self.assertEqual((bits[95 // 8], flags[95]), (0x80, 0))  # locked again, token stays collected
+        set_unlocked(bits, flags, 95, False)
+        self.assertEqual((bits[95 // 8], flags[95]), (0, 0))
 
     def test_checks_wait_for_the_unlock(self) -> None:
         records = blank_records()

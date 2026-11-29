@@ -9,19 +9,22 @@ from ..data import (
     level_unlock_name,
     minikit_location_name,
     peril_location_name,
+    token_location_name,
 )
+from ..data.tokens import TOKENS
 from . import LMSHTestBase
 
 DEFAULT_STARTING_CHARACTERS = {"Hulk", "Iron Man (Mark 6)", "Spider-Man"}
 STORY_UNLOCKS = sum(1 for character, (_, bonus) in CHARACTER_UNLOCK_LEVELS.items()
                     if not bonus and not character.dlc and character.name not in DEFAULT_STARTING_CHARACTERS)
 BONUS_UNLOCKS = sum(1 for character, (_, bonus) in CHARACTER_UNLOCK_LEVELS.items() if bonus and not character.dlc)
+TOKEN_CHECKS = len(TOKENS)
 
 
 class TestDefault(LMSHTestBase):
     def test_locations(self) -> None:
         names = self.location_names()
-        self.assertEqual(len(names), 15 * 13 + STORY_UNLOCKS)
+        self.assertEqual(len(names), 15 * 13 + STORY_UNLOCKS + TOKEN_CHECKS)
         self.assertIn(minikit_location_name(STORY_LEVELS[4], 10), names)
         self.assertFalse(any(name.startswith(BONUS_LEVELS[0].name) for name in names))
 
@@ -64,6 +67,13 @@ class TestDefault(LMSHTestBase):
         self.collect_by_name(level_unlock_name(level))
         self.assertTrue(self.can_reach_location(complete_location_name(level)))
 
+    def test_tokens_need_every_ability(self) -> None:
+        leader = token_location_name(CHARACTER_BY_NAME["Leader"])
+        self.assertIn(leader, self.location_names())
+        self.assertFalse(self.can_reach_location(leader))
+        self.collect_by_name([character.name for character in self.world.shuffled_characters])
+        self.assertTrue(self.can_reach_location(leader))
+
     def test_free_play_needs_abilities(self) -> None:
         level = STORY_LEVELS[0]
         self.assertFalse(self.can_reach_location(peril_location_name(level)))
@@ -97,7 +107,7 @@ class TestNoMinikits(LMSHTestBase):
     options = {"minikit_checks": False}
 
     def test_pool_fits(self) -> None:
-        locations = 15 * 3 + STORY_UNLOCKS
+        locations = 15 * 3 + STORY_UNLOCKS + TOKEN_CHECKS
         self.assertEqual(len(self.location_names()), locations)
         self.assertEqual(len(self.world_item_names()), locations)
         self.assertEqual(len(self.world.shuffled_characters) + len(self.world.shuffled_red_bricks), locations - 12)
@@ -109,11 +119,28 @@ class TestBonusLevels(LMSHTestBase):
     def test_bonus_locations(self) -> None:
         names = self.location_names()
         # Complete, True Believer, Stan Lee in Peril and Red Brick per bonus level
-        self.assertEqual(len(names), 15 * 13 + 11 * 4 + STORY_UNLOCKS + BONUS_UNLOCKS)
+        self.assertEqual(len(names), 15 * 13 + 11 * 4 + STORY_UNLOCKS + BONUS_UNLOCKS + TOKEN_CHECKS)
         self.assertIn(f"{BONUS_LEVELS[0].name}: Red Brick", names)
         self.assertIn(level_unlock_name(BONUS_LEVELS[0]), self.world_item_names())
         self.assertEqual(len(self.world.shuffled_red_bricks), 11)
         self.assertIn("Studs x4 (Red Brick)", self.world_item_names())
+
+    def test_bonus_level_tokens_need_the_level(self) -> None:
+        moon_knight = self.multiworld.get_location(token_location_name(CHARACTER_BY_NAME["Moon Knight"]), self.player)
+        self.assertEqual(moon_knight.parent_region.name, BONUS_LEVELS[0].name)
+        self.collect_by_name([character.name for character in self.world.shuffled_characters])
+        self.assertFalse(self.can_reach_location(moon_knight.name))
+        self.collect_by_name(level_unlock_name(BONUS_LEVELS[0]))
+        self.assertTrue(self.can_reach_location(moon_knight.name))
+
+
+class TestNoTokenChecks(LMSHTestBase):
+    options = {"token_checks": False}
+
+    def test_no_token_locations(self) -> None:
+        names = self.location_names()
+        self.assertEqual(len(names), 15 * 13 + STORY_UNLOCKS)
+        self.assertNotIn(token_location_name(CHARACTER_BY_NAME["Leader"]), names)
 
 
 class TestDLCCharacters(LMSHTestBase):

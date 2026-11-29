@@ -35,6 +35,17 @@ class MinikitChecks(DefaultOnToggle):
     display_name = "Minikit Checks"
 
 
+class TokenChecks(DefaultOnToggle):
+    """
+    Collecting each of the 74 Character Tokens in Manhattan is a check (the token quests, the character missions and
+    the tokens inside bonus levels). Tokens are in logic once you have characters with every ability, since what each
+    token's challenge needs isn't mapped; a token inside a bonus level also needs that bonus level with the Bonus
+    Levels option on. The game hides the tokens of characters you have, so receiving a token character sends its
+    token check.
+    """
+    display_name = "Token Checks"
+
+
 class BonusLevels(Toggle):
     """
     Add the 11 bonus levels inside Manhattan's buildings (A Shock Withdrawal, Feeling Fisky, ...). Each one is
@@ -66,6 +77,7 @@ class LMSHOptions(PerGameCommonOptions):
     story_levels_for_goal: StoryLevelsForGoal
     starting_levels: StartingLevels
     minikit_checks: MinikitChecks
+    token_checks: TokenChecks
     bonus_levels: BonusLevels
     dlc_characters: DLCCharacters
     starting_characters: StartingCharacters
@@ -74,7 +86,7 @@ class LMSHOptions(PerGameCommonOptions):
 option_groups = [
     OptionGroup("Goal", [StoryLevelsForGoal]),
     OptionGroup("Levels", [StartingLevels]),
-    OptionGroup("Checks", [MinikitChecks, BonusLevels]),
+    OptionGroup("Checks", [MinikitChecks, TokenChecks, BonusLevels]),
     OptionGroup("Characters", [StartingCharacters, DLCCharacters]),
 ]
 

@@ -16,6 +16,7 @@ from ..data import (
     FINAL_LEVEL,
     FIRST_LEVEL,
     ITEM_ID_BONUS_LEVEL_BASE,
+    ITEM_ID_CHARACTER_BASE,
     ITEM_ID_RED_BRICK_BASE,
     ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_ID_BONUS_BASE,
@@ -28,6 +29,7 @@ from ..data import (
     OFFSET_TRUE_BELIEVER,
     RED_BRICK_BY_LABEL,
     STORY_LEVELS,
+    TOKEN_BY_CHARACTER,
     Level,
 )
 from . import memory_map as mm
@@ -80,6 +82,32 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], 
     for character, place in CHARACTER_UNLOCK_LEVELS.items():
         if place in complete_levels:
             done.add(LOCATION_ID_CHARACTER_UNLOCK_BASE + character.collection_index)
+    return done
+
+
+MAX_TOKEN_GAME_ID = max(character.game_id or 0 for character in TOKEN_BY_CHARACTER)
+
+
+def collected_tokens(available_bits: bytes, slot_data: Mapping[str, Any], received: Collection[int]) -> set[int]:
+    """
+    Character Token checks. Collecting a token sets its character's "available" bit (the character goes on sale), and
+    with token checks on the client never sets that bit itself (it gives these characters through the "owned" flag
+    only), so a set bit means the token was found. Entering the character's code counts too.
+
+    The game hides the token of a character you own, so a token character you have received (or start with) can't be
+    found any more: its token check is sent as soon as you have the character. That only ever makes a check available
+    earlier than the logic expects.
+    """
+    if not slot_data.get("token_checks"):
+        return set()
+    starting = set(slot_data.get("starting_characters", ()))
+    done: set[int] = set()
+    for character in TOKEN_BY_CHARACTER:
+        game_id = character.game_id
+        index = character.collection_index
+        if (game_id is not None and available_bits[game_id // 8] >> (game_id % 8) & 1
+                or index in starting or ITEM_ID_CHARACTER_BASE + index in received):
+            done.add(LOCATION_ID_CHARACTER_UNLOCK_BASE + index)
     return done
 
 

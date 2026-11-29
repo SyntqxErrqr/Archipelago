@@ -5,10 +5,12 @@ from .data import (
     CHARACTER_UNLOCK_LEVELS,
     GAME_NAME,
     STORY_LEVELS,
+    TOKEN_BY_CHARACTER,
     character_unlock_location_name,
     level_location_ids,
     minikit_location_name,
     peril_location_name,
+    token_location_name,
     true_believer_location_name,
 )
 
@@ -23,6 +25,7 @@ LOCATION_GROUPS: dict[str, set[str]] = {
           if place == (level, bonus)}
        for levels, bonus in ((STORY_LEVELS, False), (BONUS_LEVELS, True)) for level in levels},
     "Character Unlocks": {character_unlock_location_name(character) for character in CHARACTER_UNLOCK_LEVELS},
+    "Character Tokens": {token_location_name(character) for character in TOKEN_BY_CHARACTER},
     "Minikits": {minikit_location_name(level, number) for level in STORY_LEVELS
                  for number in range(1, level.minikits + 1)},
     "True Believer": {true_believer_location_name(level) for level in STORY_LEVELS + BONUS_LEVELS},

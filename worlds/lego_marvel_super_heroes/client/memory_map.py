@@ -71,11 +71,19 @@ Hub checkpoints (verified 2026-11-29):
   leaving the level with "Return to New York City", loaded the hub in its after-the-story state, and the game saved
   that. tools/skip_story.py does this.
 
-Character tokens (not seen in game yet): chars/collection.txt marks 116 characters "token"; collecting the token
-should make the character buyable (the "available" bit, like characters a level puts on sale). The hub quests are the
-CharToken01.. checkpoints/sub-levels, and each levels/manhattan/chartokens/chartokenNN/chartokenNN.giz names its
-character in a GizmoPickup (01 ABSORBINGMAN, 02 ARCHANGEL, 03 ANTMAN, 04 DamageControl1, ...). A client could send a
-token character's check when the game sets its available bit while the item hasn't been received.
+Character tokens (verified 2026-11-29): a token is a GizmoPickup named after its character in a hub sub-level's .giz
+(token quests, character missions, bonus-level interiors, ...; data/tokens.py). Collecting the Leader's token
+(chartoken23, teleported onto at (-60.4, 2.4, 62.0)) set only the Leader's "available" bit (id 95), nothing else in the
+live data or the hub records. Clearing that bit brought the token back, so the bit is the token's collected state.
+Setting "owned" with "available" clear makes a character playable (picked the Leader from the character grid that way).
+The token is hidden while its character is owned (owned set, available clear: no token; owned cleared: it was there
+and collecting it set the bit).
+Most tokens only appear after their challenge (combo hits, destroying objects, a race, ...).
+- Player 1's position (PLAYER_1 -> +PLAYER_POSITION) can be written to teleport; .giz positions are world positions.
+- The hub's 300 records (live + 0x28) are the levels.txt levels with force_autotest, in file order (CharToken01 is
+  record 213). Bit 0x04 of +0x2A gets set when the player first enters the sub-level. Their first 10 dwords hold FNV
+  hashes of collected pickups (exe+0x7A5AC0 stores them, exe+0x804EB0 hides pickups already listed), but token
+  pickups don't use them.
 
 Not found yet: the current area, and a way to keep a level from starting.
 """

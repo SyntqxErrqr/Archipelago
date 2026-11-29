@@ -111,12 +111,16 @@ class Game:
         return None if position == (0.0, 0.0, 0.0) else position
 
 
-def set_unlocked(bits: bytearray, flags: bytearray, game_id: int, unlocked: bool) -> None:
-    """Set one character's flags in copies of the two unlock arrays."""
+def set_unlocked(bits: bytearray, flags: bytearray, game_id: int, unlocked: bool, owned_only: bool = False) -> None:
+    """
+    Set one character's flags in copies of the two unlock arrays. owned_only leaves the "available" bit to the game:
+    for token characters it records whether their token was collected, and "owned" alone makes them playable.
+    """
+    flags[game_id] = 1 if unlocked else 0
+    if owned_only:
+        return
     byte, mask = game_id // 8, 1 << (game_id % 8)
     if unlocked:
         bits[byte] |= mask
-        flags[game_id] = 1
     else:
         bits[byte] &= ~mask & 0xFF
-        flags[game_id] = 0

@@ -27,6 +27,7 @@ from .data import (
     STORY_LEVELS,
     STUDS,
     STUDS_PER_ITEM,
+    TOKEN_BY_CHARACTER,
     VICTORY,
     Character,
     Level,
@@ -37,6 +38,7 @@ from .data import (
     peril_location_name,
     red_brick_item_name,
     red_brick_location_name,
+    token_location_name,
     true_believer_location_name,
 )
 from .items import LMSHItem
@@ -104,6 +106,7 @@ class LMSHWorld(World):
         self.starting_levels = [STORY_LEVELS[number - 1] for number in slot_data["starting_levels"]]
         self.options.starting_levels.value = len(self.starting_levels)
         self.options.minikit_checks.value = int(slot_data["minikit_checks"])
+        self.options.token_checks.value = int(slot_data.get("token_checks", False))
         self.options.bonus_levels.value = int(slot_data["bonus_levels"])
         self.options.dlc_characters.value = int(slot_data["dlc_characters"])
         self.starting_characters = [CHARACTER_BY_INDEX[i] for i in slot_data["starting_characters"]]
@@ -135,13 +138,33 @@ class LMSHWorld(World):
         return [character for character in allowed if CHARACTER_UNLOCK_LEVELS.get(character) == (level, bonus)
                 and character not in self.starting_characters]
 
+    def token_characters(self) -> list[Character]:
+        """Characters whose Character Token is a check in this seed."""
+        return list(TOKEN_BY_CHARACTER) if self.options.token_checks else []
+
+    def token_region_name(self, character: Character) -> str:
+        """Tokens inside a bonus level sit behind that level's Unlock when bonus levels are in the seed."""
+        bonus_level = TOKEN_BY_CHARACTER[character].bonus_level
+        if bonus_level and self.options.bonus_levels:
+            return BONUS_LEVELS[bonus_level - 1].name
+        return self.origin_region_name
+
     def location_count(self) -> int:
-        return sum(len(self.story_location_names(level, bonus)) + len(self.free_play_location_names(level, bonus))
-                   for level, bonus in self.levels())
+        return (sum(len(self.story_location_names(level, bonus)) + len(self.free_play_location_names(level, bonus))
+                    for level, bonus in self.levels())
+                + len(self.token_characters()))
+
+    def token_abilities(self) -> set[str]:
+        """Token challenges aren't mapped, so tokens need every ability the allowed characters have."""
+        if not self.options.token_checks:
+            return set()
+        allowed = CHARACTERS if self.options.dlc_characters else BASE_GAME_CHARACTERS
+        return {ability for character in allowed for ability in character.abilities}
 
     def compute_needed_abilities(self) -> set[str]:
-        return {ability for level, bonus in self.levels() if self.free_play_location_names(level, bonus)
-                for ability in level.freeplay_abilities}
+        return ({ability for level, bonus in self.levels() if self.free_play_location_names(level, bonus)
+                 for ability in level.freeplay_abilities}
+                | self.token_abilities())
 
     def level_unlock_names(self) -> list[str]:
         """Level unlocks that go into the item pool."""
@@ -184,13 +207,17 @@ class LMSHWorld(World):
     def logic_characters(self) -> list[Character]:
         return [*self.starting_characters, *self.shuffled_characters]
 
-    def free_play_rule(self, level: Level) -> Rule:
+    def abilities_rule(self, abilities: Iterable[str]) -> Rule:
+        """A character for each ability, from the starting and shuffled characters."""
         characters = self.logic_characters()
         rule: Rule = True_()
-        for ability in sorted(level.freeplay_abilities):
+        for ability in sorted(abilities):
             names = sorted(character.name for character in characters if ability in character.abilities)
             rule = rule & HasAny(*names)
         return rule
+
+    def free_play_rule(self, level: Level) -> Rule:
+        return self.abilities_rule(level.freeplay_abilities)
 
     def create_regions(self) -> None:
         manhattan = Region(self.origin_region_name, self.player, self.multiworld)
@@ -206,12 +233,20 @@ class LMSHWorld(World):
             region.add_locations({name: LOCATION_NAME_TO_ID[name] for name in names}, LMSHLocation)
             if level is FINAL_LEVEL:
                 region.add_event(GOAL_EVENT, VICTORY, location_type=LMSHLocation, item_type=LMSHItem)
+        for character in self.token_characters():
+            name = token_location_name(character)
+            self.get_region(self.token_region_name(character)).add_locations({name: LOCATION_NAME_TO_ID[name]},
+                                                                             LMSHLocation)
 
     def set_rules(self) -> None:
         for level, bonus in self.levels():
             rule = self.free_play_rule(level)
             for name in self.free_play_location_names(level, bonus):
                 self.set_rule(self.get_location(name), rule)
+        if self.options.token_checks:
+            token_rule = self.abilities_rule(self.token_abilities())
+            for character in self.token_characters():
+                self.set_rule(self.get_location(token_location_name(character)), token_rule)
 
         story_unlocks = [level_unlock_name(level) for level in STORY_LEVELS if level is not FIRST_LEVEL]
         others_needed = max(0, self.options.story_levels_for_goal.value - 1)
@@ -260,6 +295,7 @@ class LMSHWorld(World):
             "story_levels_for_goal": self.options.story_levels_for_goal.value,
             "starting_levels": [level.number for level in self.starting_levels],
             "minikit_checks": bool(self.options.minikit_checks),
+            "token_checks": bool(self.options.token_checks),
             "bonus_levels": bool(self.options.bonus_levels),
             "dlc_characters": bool(self.options.dlc_characters),
             "starting_characters": [character.collection_index for character in self.starting_characters],

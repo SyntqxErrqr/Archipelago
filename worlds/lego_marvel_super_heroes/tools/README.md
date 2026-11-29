@@ -20,6 +20,10 @@ or the client. Run them with Python 3.12+ and `-I` from any folder; memory tools
 
 `data/red_bricks.py` is written by hand from the game's runtime cheat table (see its docstring).
 
+`data/tokens.py`: extract every `levels/manhattan/**/*.giz`, then `tokenmap.py <dir with gamedata/>` matches the
+GizmoPickup names to the characters (writes `char_pickups.json`) and `gen_tokens.py <char_pickups.json>
+<data/tokens.py>` writes the table.
+
 Story levels come from `levels/areas.txt`: the areas with `minikit` are the 15 story levels, the other `hero_area`
 areas are the 11 bonus levels. `freeplayonly_abilities` is what the world's free play logic uses.
 
@@ -35,5 +39,6 @@ areas are the 11 bonus levels. `freeplayonly_abilities` is what the world's free
 - `checkpoints.py list|set|skip-story`: the hub's story checkpoints. `skip-story` marks the whole story
   complete so the hub, bonus levels and Red Bricks can be tested without playing through; leave the current
   level with "Return to New York City" afterwards and the game saves it. Back up the save first.
+- `teleport.py x y z`: moves player 1, e.g. onto a token from `data/tokens.py`'s source .giz positions.
 
 Output goes to `lmsh_research/` in the current folder.

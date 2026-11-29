@@ -6,6 +6,7 @@ import re
 from .characters import CHARACTERS, Character
 from .levels import BONUS_LEVELS, STORY_LEVELS, Level
 from .red_bricks import RED_BRICK_TABLE, RED_BRICKS, RedBrick
+from .tokens import TOKENS, Token
 
 GAME_NAME = "LEGO Marvel Super Heroes"
 
@@ -63,7 +64,7 @@ ITEM_ID_STUDS = 4_000
 # Locations: base + level number * 100 + offset
 LOCATION_ID_STORY_BASE = 10_000
 LOCATION_ID_BONUS_BASE = 20_000
-LOCATION_ID_CHARACTER_UNLOCK_BASE = 30_000  # + collection index
+LOCATION_ID_CHARACTER_UNLOCK_BASE = 30_000  # + collection index; also Character Tokens (never the same character)
 OFFSET_COMPLETE = 0
 OFFSET_TRUE_BELIEVER = 1
 OFFSET_PERIL = 2
@@ -85,6 +86,14 @@ DLC_CHARACTERS: tuple[Character, ...] = tuple(character for character in CHARACT
 
 def character_unlock_location_name(character: Character) -> str:
     return f"Unlock {character.name}"
+
+
+def token_location_name(character: Character) -> str:
+    return f"{character.name} Character Token"
+
+
+TOKEN_BY_CHARACTER: dict[Character, Token] = {CHARACTER_BY_INDEX[token.collection_index]: token for token in TOKENS}
+"""Characters whose base-game unlock is a Character Token found in the hub (data/tokens.py)."""
 
 
 def _level_for_area_name(area: str) -> tuple[Level, bool] | None:
@@ -160,6 +169,8 @@ LOCATION_NAME_TO_ID: dict[str, int] = {
     **{name: id_ for level in BONUS_LEVELS for name, id_ in level_location_ids(level, True).items()},
     **{character_unlock_location_name(character): LOCATION_ID_CHARACTER_UNLOCK_BASE + character.collection_index
        for character in CHARACTER_UNLOCK_LEVELS},
+    **{token_location_name(character): LOCATION_ID_CHARACTER_UNLOCK_BASE + character.collection_index
+       for character in TOKEN_BY_CHARACTER},
 }
 
 __all__ = [
@@ -171,7 +182,8 @@ __all__ = [
     "ITEM_NAME_TO_ID", "LOCATION_ID_BONUS_BASE", "LOCATION_ID_STORY_BASE", "LOCATION_NAME_TO_ID", "Level",
     "MINIKITS_PER_LEVEL", "OFFSET_COMPLETE", "OFFSET_MINIKIT", "OFFSET_PERIL", "OFFSET_RED_BRICK",
     "OFFSET_TRUE_BELIEVER", "BONUS_LEVEL_RED_BRICKS", "RED_BRICKS", "RED_BRICK_BY_LABEL", "RED_BRICK_LABELS",
-    "RED_BRICK_TABLE", "RedBrick", "STORY_LEVELS", "STUDS", "STUDS_PER_ITEM", "VICTORY",
+    "RED_BRICK_TABLE", "RedBrick", "STORY_LEVELS", "STUDS", "STUDS_PER_ITEM", "TOKENS", "TOKEN_BY_CHARACTER", "Token",
+    "VICTORY", "token_location_name",
     "complete_location_name", "level_location_ids", "level_unlock_name", "minikit_location_name",
     "peril_location_name", "red_brick_item_name", "red_brick_location_name", "true_believer_location_name",
 ]

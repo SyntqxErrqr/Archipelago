@@ -10,6 +10,9 @@ What it does so far:
   the story would unlock on its own. Starting characters are unlocked.
 - Shuffled Red Bricks are bought for you when their item arrives (switch them on in the pause screen's Extras) and
   kept unbought until then. Finding a bonus level's Red Brick sends that level's Red Brick check.
+- With token checks on, collecting a Character Token sends its check. Token characters are given and taken through
+  the "owned" flag only, so their "available" bit keeps meaning "token collected" (see checks.collected_tokens). The
+  game hides the tokens of characters you own, so receiving a token character also sends its token check.
 """
 from __future__ import annotations
 
@@ -23,8 +26,23 @@ import Utils
 from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, gui_enabled, server_loop
 from NetUtils import ClientStatus, NetworkItem
 
-from ..data import CHARACTER_BY_INDEX, GAME_NAME, ITEM_ID_CHARACTER_BASE, ITEM_ID_STUDS, STUDS_PER_ITEM
-from .checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached, red_bricks_bought_mask
+from ..data import (
+    CHARACTER_BY_INDEX,
+    GAME_NAME,
+    ITEM_ID_CHARACTER_BASE,
+    ITEM_ID_STUDS,
+    STUDS_PER_ITEM,
+    TOKEN_BY_CHARACTER,
+)
+from .checks import (
+    MAX_AREA_ID,
+    MAX_TOKEN_GAME_ID,
+    collected_tokens,
+    completed_locations,
+    entered_closed_levels,
+    goal_reached,
+    red_bricks_bought_mask,
+)
 from .game import Game, GameNotRunning, UnsupportedGameVersion, set_unlocked
 
 logger = logging.getLogger("Client")
@@ -158,8 +176,10 @@ class LMSHContext(CommonContext):
         max_id = max(c.game_id for c, _ in known)
         bits, flags = game.character_unlocks(data, max_id)
         new_bits, new_flags = bytearray(bits), bytearray(flags)
+        tokens = bool(self.slot_data.get("token_checks"))
         for character, unlocked in known:
-            set_unlocked(new_bits, new_flags, character.game_id, unlocked)
+            set_unlocked(new_bits, new_flags, character.game_id, unlocked,
+                         owned_only=tokens and character in TOKEN_BY_CHARACTER)
         if new_bits != bits or new_flags != flags:
             game.write_character_unlocks(data, new_bits, new_flags)
 
@@ -173,7 +193,9 @@ class LMSHContext(CommonContext):
     async def send_checks(self, game: Game, data: int) -> None:
         records = game.area_records(data, MAX_AREA_ID)
         received = {item.item for item in self.items_received}
-        new = completed_locations(records, self.slot_data, received) & self.missing_locations
+        available_bits, _ = game.character_unlocks(data, MAX_TOKEN_GAME_ID)
+        new = ((completed_locations(records, self.slot_data, received)
+                | collected_tokens(available_bits, self.slot_data, received)) & self.missing_locations)
         if new:
             await self.check_locations(new)
         for level in entered_closed_levels(records, self.slot_data, received):
