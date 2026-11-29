@@ -29,11 +29,12 @@ The client finds the running game on its own. If you restart the game, the clien
 This world is a work in progress. The client currently:
 
 - sends checks for completed levels, True Believer, Stan Lee, minikits and character unlocks, and your goal,
-- keeps every shuffled character locked until you receive it (and unlocks your starting characters), and
+- keeps every shuffled character locked until you receive it (and unlocks your starting characters),
+- buys Red Bricks for you as you receive them (switch them on in the pause screen's Extras), and
 - adds Studs items to your banked studs (shown in the hub, not on the in-level counter).
 
 Story levels play in the game's usual order; a level's checks are held back until you receive its Unlock and then
-sent automatically. Red Bricks aren't given in game yet.
+sent automatically.
 
 ## Troubleshooting
 

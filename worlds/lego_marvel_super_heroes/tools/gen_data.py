@@ -110,10 +110,6 @@ names = [c['name'] for c in chars]
 dupes = {n for n in names if names.count(n) > 1}
 assert not dupes, dupes
 
-# ---- red bricks ----
-cheats = [k for k in text if k.startswith('CHEAT_')]
-red_bricks = sorted(cheats)
-
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -178,14 +174,9 @@ with open(os.path.join(OUT, 'characters.py'), 'w', encoding='utf-8', newline='\n
                 f' {q(c["vanilla"])}{extra}),\n')
     f.write(')\n')
 
-with open(os.path.join(OUT, 'red_bricks.py'), 'w', encoding='utf-8', newline='\n') as f:
-    f.write('"""Red Brick cheats, from the CHEAT_ labels in stuff/text/text.csv."""\n\n')
-    f.write('RED_BRICKS: dict[str, str] = {\n')
-    for k in red_bricks:
-        f.write(f'    {q(k)}: {q(text[k])},\n')
-    f.write('}\n')
+# data/red_bricks.py is hand-written from the game's runtime cheat table; see its docstring.
 
-print(len(story), len(bonus), len(chars), len(red_bricks))
+print(len(story), len(bonus), len(chars))
 print('characters per ability:')
 for a in sorted(LOGIC_ABILITIES.values()):
     print(' ', a, sum(1 for c in chars if a in c['abilities'] and not c['dlc']))

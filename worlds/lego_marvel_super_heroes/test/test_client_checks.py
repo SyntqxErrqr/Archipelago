@@ -1,9 +1,18 @@
 import unittest
 
-from ..client.checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached
+from ..client.checks import (
+    MAX_AREA_ID,
+    completed_locations,
+    entered_closed_levels,
+    goal_reached,
+    red_bricks_bought_mask,
+)
 from ..data import (
+    BONUS_LEVELS,
     CHARACTER_BY_NAME,
     FINAL_LEVEL,
+    ITEM_ID_BONUS_LEVEL_BASE,
+    ITEM_ID_RED_BRICK_BASE,
     ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_NAME_TO_ID,
     STORY_LEVELS,
@@ -11,6 +20,7 @@ from ..data import (
     complete_location_name,
     minikit_location_name,
     peril_location_name,
+    red_brick_location_name,
     true_believer_location_name,
 )
 
@@ -73,6 +83,23 @@ class TestClientChecks(unittest.TestCase):
         self.assertEqual(done, ids(complete_location_name(level), true_believer_location_name(level),
                                    *(character_unlock_location_name(CHARACTER_BY_NAME[name])
                                      for name in ("Venom", "Symbiote Scientist (Hazmat)"))))
+
+    def test_red_brick_found(self) -> None:
+        records = blank_records()
+        level = BONUS_LEVELS[4]  # Tabloid Tidy Up, whose Red Brick puts Studs x4 on sale
+        records[level.area_id] = bytes([0, 0, 0, 0, 0, 0x02]) + bytes(18)  # as set by hand in game
+        slot_data = {**SLOT_DATA, "bonus_levels": True}
+        self.assertEqual(completed_locations(records, slot_data, set()), set())  # bonus level not received
+        done = completed_locations(records, slot_data, {ITEM_ID_BONUS_LEVEL_BASE + level.number})
+        self.assertEqual(done, ids(red_brick_location_name(level)))
+
+    def test_red_bricks_bought(self) -> None:
+        slot_data = {"shuffled_red_bricks": ["CHEAT_SCOREX4", "CHEAT_FASTBUILD"]}
+        studs_x4, fast_build, studs_x2 = 1 << 1, 1 << 10, 1 << 0
+        # Received: bought. Shuffled but not received: unbought even if bought in game. Not shuffled: left alone.
+        self.assertEqual(red_bricks_bought_mask(fast_build | studs_x2, slot_data, {ITEM_ID_RED_BRICK_BASE + 1}),
+                         studs_x4 | studs_x2)
+        self.assertEqual(red_bricks_bought_mask(0, {}, set()), 0)
 
     def test_checks_wait_for_the_unlock(self) -> None:
         records = blank_records()

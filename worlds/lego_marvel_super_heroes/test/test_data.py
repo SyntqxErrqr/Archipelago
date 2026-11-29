@@ -3,10 +3,12 @@ import unittest
 from ..data import (
     ABILITIES,
     BASE_GAME_CHARACTERS,
+    BONUS_LEVEL_RED_BRICKS,
     BONUS_LEVELS,
     CHARACTERS,
     ITEM_NAME_TO_ID,
     LOCATION_NAME_TO_ID,
+    RED_BRICK_TABLE,
     STORY_LEVELS,
 )
 
@@ -42,6 +44,15 @@ class TestData(unittest.TestCase):
         # checked in game by entering their codes
         self.assertEqual(by_name["Iron Man (Heartbreaker)"], 102)
         self.assertEqual(by_name["Spider-Man (F.F.)"], 188)
+
+    def test_red_bricks_match_bonus_levels(self) -> None:
+        self.assertEqual([red_brick.bit for red_brick in RED_BRICK_TABLE], list(range(15)))
+        self.assertEqual(len(BONUS_LEVEL_RED_BRICKS), 11)
+        for level in BONUS_LEVELS:
+            with self.subTest(level=level.name):
+                [red_brick] = [rb for rb in RED_BRICK_TABLE if rb.bonus_level == level.number]
+                self.assertEqual(red_brick.name, level.red_brick)
+        self.assertEqual(ITEM_NAME_TO_ID["Studs x4 (Red Brick)"], 3_001)  # bit 1, checked in game
 
     def test_abilities_are_known(self) -> None:
         for character in CHARACTERS:

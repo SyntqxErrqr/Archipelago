@@ -108,8 +108,12 @@ class TestBonusLevels(LMSHTestBase):
 
     def test_bonus_locations(self) -> None:
         names = self.location_names()
-        self.assertEqual(len(names), 15 * 13 + 11 * 3 + STORY_UNLOCKS + BONUS_UNLOCKS)
+        # Complete, True Believer, Stan Lee in Peril and Red Brick per bonus level
+        self.assertEqual(len(names), 15 * 13 + 11 * 4 + STORY_UNLOCKS + BONUS_UNLOCKS)
+        self.assertIn(f"{BONUS_LEVELS[0].name}: Red Brick", names)
         self.assertIn(level_unlock_name(BONUS_LEVELS[0]), self.world_item_names())
+        self.assertEqual(len(self.world.shuffled_red_bricks), 11)
+        self.assertIn("Studs x4 (Red Brick)", self.world_item_names())
 
 
 class TestDLCCharacters(LMSHTestBase):

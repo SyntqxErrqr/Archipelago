@@ -34,7 +34,8 @@ Verified in game (2026-11-26):
   The Stan Lee bit was identified from the completion-% routine (exe+0x862DE9 tests +6 & 0x80 only for areas whose
   definition has the has_peril flag, which the areas.txt parser at exe+0x907464 stores as bit 0x01 of +0x27D).
   The low nibble of +0x06 (read at exe+0x8628EE) is something else, not minikits.
-  Story level records also hold a float 600.0 at +0x10. Bonus-level records follow the same indexing but are untested.
+  Story level records also hold a float 600.0 at +0x10. Bonus-level records use the same indexing (the cheat table's
+  area indices point at them); their completion and True Believer fields haven't been seen set in game yet.
 - Characters: completing a level sets the unlock bit + byte for characters it gives you (Hulk, Spider-Man, ...) and
   only the bit for characters it makes buyable (Sandman, Roxxon Guard after level 1): the bitfield means "available",
   the byte array "owned". Story-event characters arrive as the next story section starts (Black Widow, id 81, and
@@ -45,13 +46,38 @@ Verified in game (2026-11-26):
 - Counters next to the wallet: u16 at live + 0x4502 is the gold brick count (5 -> 7 for finishing Exploratory
   Laboratory with True Believer), byte at live + 0x450A the number of story levels completed, and u16 at
   live + 0x4500 went 33 -> 46 at the same moment (perhaps completion points; not used).
-- Story progress checkpoints seem to live in bitfields around live + 0x1435C..0x1436F (they change as hub cutscenes
-  play and level checkpoints are reached); not decoded.
-- Live + 0x2C holds 300 records of 0x34 bytes that end where AREA_RECORDS start (+0x2C of each is 0xFFFFFFFF).
-  Bit 0x04 of a record's +0x26 gets set one record at a time during story levels and in the hub; probably hub events
-  (quests, tokens, races), but the records don't follow the order of the hub sub-levels in areas.txt. Not decoded.
+- Bits around live + 0x1435C..0x1436F change as cutscenes play and level checkpoints are reached; not decoded.
+- Live + 0x28 ([exe+0x15AFC88]) holds 300 records of 0x34 bytes that end where AREA_RECORDS start. Bit 0x04 of a
+  record's +0x2A gets set one record at a time during story levels and in the hub; the cheat code at exe+0x79BDFB
+  treats bit 0x10 of +0x2A as "done". Probably hub events (quests, tokens, races), but the records don't follow the
+  order of the hub sub-levels in areas.txt. Not decoded.
 
-Not found yet: Red Brick collected/bought flags, the current area, and a way to keep a level from starting.
+Red Bricks (verified 2026-11-29 in the pause screen's Extras list):
+- The cheat table is at [CHEATS]+0: 15 entries of 0x18 bytes (+0 name struct, +4 price, +8 code, +0xF area record
+  index or -1, +0x10 hub record index or -1, +0x17 bonus level number - 1). data/red_bricks.py lists them.
+- A cheat is on sale (exe+0x79BDB0) when its area record has bit FLAG_RED_BRICK_FOUND (0x02) at +0x05: the Red Brick
+  of that bonus level was found. Setting the bit by hand turned "Red Brick 1: Locked" into "Studs x4: Available to
+  Buy". Cheats with no area (Studs x2, Disguises, Festive Hats, Extra Hearts) are on sale from the start.
+- RED_BRICKS_BOUGHT (live + 0x44C4, u32): bit n = cheat n bought. Setting bit 1 turned the entry into "Studs x4: Off",
+  which the player can switch on. The hub script's GetAllRedBricksCollected (exe+0xDA3C0) unlocks Deadpool when all
+  15 bits are set. CHEATS+0x2C points here, CHEATS+0x3C at live + 0x44B8 (not decoded).
+
+Hub checkpoints (verified 2026-11-29):
+- The hub scripts' GetCheckPoint/SetCheckPoint names (BaxterBuilding, OscIntroCam, GBDTheRaft, CharToken07, ...) are
+  heap nodes in a linked list, not in the live game data: +0x4 next, +0x8 prev, +0x18 name (char[0x20]), +0x3C state
+  as a float (an index into the checkpoint's states). Story levels use 0 inactive, 1 active, 2 complete; intro cams
+  0/1 = not played/played. There are 253 of them. The save keeps them after the live data as (name hash, float) pairs.
+- Writing 2.0 into TheRaft .. Galactus (plus 1.0 into the intro cams) and setting those levels' area records, then
+  leaving the level with "Return to New York City", loaded the hub in its after-the-story state, and the game saved
+  that. tools/skip_story.py does this.
+
+Character tokens (not seen in game yet): chars/collection.txt marks 116 characters "token"; collecting the token
+should make the character buyable (the "available" bit, like characters a level puts on sale). The hub quests are the
+CharToken01.. checkpoints/sub-levels, and each levels/manhattan/chartokens/chartokenNN/chartokenNN.giz names its
+character in a GizmoPickup (01 ABSORBINGMAN, 02 ARCHANGEL, 03 ANTMAN, 04 DamageControl1, ...). A client could send a
+token character's check when the game sets its available bit while the item hasn't been received.
+
+Not found yet: the current area, and a way to keep a level from starting.
 """
 
 EXE_NAME = "LEGOMARVEL.exe"
@@ -69,9 +95,12 @@ RECORD_STORY_COMPLETE = 0x00
 RECORD_MINIKITS = 0x03
 RECORD_ENTERED = 0x05
 FLAG_ENTERED = 0x40
+FLAG_RED_BRICK_FOUND = 0x02
+"""In RECORD_ENTERED's byte of a bonus level's record: its Red Brick was found."""
 RECORD_FLAGS = 0x06
 FLAG_TRUE_BELIEVER = 0x20
 FLAG_STAN_LEE = 0x80
+RED_BRICKS_BOUGHT = 0x44C4
 ALWAYS_UNLOCKED_ID = 262
 """Custom character slot 1: unlocked in every save, so a set bit means the game data is loaded."""
 

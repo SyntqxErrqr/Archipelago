@@ -16,6 +16,7 @@ from ..data import (
     FINAL_LEVEL,
     FIRST_LEVEL,
     ITEM_ID_BONUS_LEVEL_BASE,
+    ITEM_ID_RED_BRICK_BASE,
     ITEM_ID_STORY_LEVEL_BASE,
     LOCATION_ID_BONUS_BASE,
     LOCATION_ID_CHARACTER_UNLOCK_BASE,
@@ -23,7 +24,9 @@ from ..data import (
     OFFSET_COMPLETE,
     OFFSET_MINIKIT,
     OFFSET_PERIL,
+    OFFSET_RED_BRICK,
     OFFSET_TRUE_BELIEVER,
+    RED_BRICK_BY_LABEL,
     STORY_LEVELS,
     Level,
 )
@@ -69,6 +72,8 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], 
             done.add(base + OFFSET_TRUE_BELIEVER)
         if flags & mm.FLAG_STAN_LEE:
             done.add(base + OFFSET_PERIL)
+        if bonus and level.red_brick and record[mm.RECORD_ENTERED] & mm.FLAG_RED_BRICK_FOUND:
+            done.add(base + OFFSET_RED_BRICK)
         if not bonus and slot_data.get("minikit_checks"):
             for number in range(1, min(record[mm.RECORD_MINIKITS], level.minikits) + 1):
                 done.add(base + OFFSET_MINIKIT + number)
@@ -76,6 +81,20 @@ def completed_locations(records: Sequence[bytes], slot_data: Mapping[str, Any], 
         if place in complete_levels:
             done.add(LOCATION_ID_CHARACTER_UNLOCK_BASE + character.collection_index)
     return done
+
+
+def red_bricks_bought_mask(bought: int, slot_data: Mapping[str, Any], received: Collection[int]) -> int:
+    """
+    The Red Brick bitfield to write: received Red Bricks bought, shuffled ones not yet received unbought (so finding one
+    in its bonus level and buying it doesn't give it early). Red Bricks that aren't shuffled keep the game's value.
+    """
+    for label in slot_data.get("shuffled_red_bricks", ()):
+        bit = 1 << RED_BRICK_BY_LABEL[label].bit
+        if ITEM_ID_RED_BRICK_BASE + RED_BRICK_BY_LABEL[label].bit in received:
+            bought |= bit
+        else:
+            bought &= ~bit
+    return bought
 
 
 def entered_closed_levels(records: Sequence[bytes], slot_data: Mapping[str, Any],

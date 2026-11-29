@@ -8,8 +8,8 @@ What it does so far:
 - Studs items are added to the game's stud wallet.
 - Every shuffled character is kept locked until its item arrives (and unlocked once it has), including characters
   the story would unlock on its own. Starting characters are unlocked.
-
-Not done yet, because the memory addresses haven't been found (see memory_map.py): Red Bricks.
+- Shuffled Red Bricks are bought for you when their item arrives (switch them on in the pause screen's Extras) and
+  kept unbought until then. Finding a bonus level's Red Brick sends that level's Red Brick check.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser,
 from NetUtils import ClientStatus, NetworkItem
 
 from ..data import CHARACTER_BY_INDEX, GAME_NAME, ITEM_ID_CHARACTER_BASE, ITEM_ID_STUDS, STUDS_PER_ITEM
-from .checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached
+from .checks import MAX_AREA_ID, completed_locations, entered_closed_levels, goal_reached, red_bricks_bought_mask
 from .game import Game, GameNotRunning, UnsupportedGameVersion, set_unlocked
 
 logger = logging.getLogger("Client")
@@ -79,7 +79,8 @@ class LMSHContext(CommonContext):
             if not self.warned_unimplemented:
                 self.warned_unimplemented = True
                 logger.warning("Story levels play in the game's usual order; a level's checks are sent once you "
-                               "have received its Unlock. Red Bricks aren't given in game yet.")
+                               "have received its Unlock. Red Bricks you receive are bought for you: switch them "
+                               "on in the pause screen's Extras.")
 
     async def disconnect(self, allow_autoreconnect: bool = False) -> None:
         self.slot_data = {}
@@ -162,6 +163,13 @@ class LMSHContext(CommonContext):
         if new_bits != bits or new_flags != flags:
             game.write_character_unlocks(data, new_bits, new_flags)
 
+    def sync_red_bricks(self, game: Game, data: int) -> None:
+        """Buy received shuffled Red Bricks and keep the rest of the shuffled ones unbought."""
+        bought = game.red_bricks_bought(data)
+        wanted = red_bricks_bought_mask(bought, self.slot_data, {item.item for item in self.items_received})
+        if wanted != bought:
+            game.write_red_bricks_bought(data, wanted)
+
     async def send_checks(self, game: Game, data: int) -> None:
         records = game.area_records(data, MAX_AREA_ID)
         received = {item.item for item in self.items_received}
@@ -194,6 +202,7 @@ async def game_loop(ctx: LMSHContext) -> None:
                 if data is not None:
                     ctx.apply_items(game, data)
                     ctx.sync_characters(game, data)
+                    ctx.sync_red_bricks(game, data)
                     await ctx.send_checks(game, data)
         except Exception:  # noqa: BLE001 - keep the loop alive; the game may close at any moment
             logger.exception("Error talking to the game")

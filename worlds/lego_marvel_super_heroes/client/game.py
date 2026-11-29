@@ -83,6 +83,13 @@ class Game:
         self.pm.write_bytes(data + mm.CHAR_UNLOCK_BITS, bytes(bits), len(bits))
         self.pm.write_bytes(data + mm.CHAR_UNLOCK_BYTES, bytes(flags), len(flags))
 
+    def red_bricks_bought(self, data: int) -> int:
+        """Bitfield of bought Red Brick cheats (bit = data/red_bricks.py RedBrick.bit)."""
+        return self.pm.read_uint(data + mm.RED_BRICKS_BOUGHT)
+
+    def write_red_bricks_bought(self, data: int, bits: int) -> None:
+        self.pm.write_uint(data + mm.RED_BRICKS_BOUGHT, bits)
+
     def area_records(self, data: int, max_area_id: int) -> list[bytes]:
         """Area records for areas.txt indices 1..max_area_id; entry i is the record of area i (entry 0 is empty)."""
         raw = self.pm.read_bytes(data + mm.AREA_RECORDS, mm.AREA_RECORD_SIZE * max_area_id)
