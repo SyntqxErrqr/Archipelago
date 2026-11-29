@@ -16,10 +16,11 @@ from ..data import (
 
 SLOT_DATA = {"minikit_checks": True, "bonus_levels": False, "story_levels_for_goal": 15, "starting_levels": [3]}
 ALL_LEVELS = {ITEM_ID_STORY_LEVEL_BASE + level.number for level in STORY_LEVELS}
-# Records read from the game: Sand Central Station finished with True Believer and Stan Lee, and Times Square Off
-# finished with True Believer and one minikit.
+# Records read from the game: Sand Central Station finished with True Believer and Stan Lee, Times Square Off
+# finished with True Believer and one minikit, and Exploratory Laboratory finished with True Believer only.
 SAND_CENTRAL_DONE = bytes.fromhex("01000000" "0040a000" "0000000000000000" "00001644" "00000000")
 TIMES_SQUARE_DONE = bytes.fromhex("01000001" "00402000" "0000000000000000" "00001644" "00000000")
+EXPLORATORY_LAB_DONE = bytes.fromhex("01000000" "00402000" "0000000000000000" "00001644" "00000000")
 
 
 def blank_records() -> list[bytes]:
@@ -63,6 +64,15 @@ class TestClientChecks(unittest.TestCase):
                                    minikit_location_name(level, 1),
                                    *(character_unlock_location_name(CHARACTER_BY_NAME[name])
                                      for name in ("Doctor Octopus", "H.E.R.B.I.E.", "Black Widow", "Hawkeye"))))
+
+    def test_recorded_third_level(self) -> None:
+        records = blank_records()
+        level = STORY_LEVELS[2]
+        records[level.area_id] = EXPLORATORY_LAB_DONE
+        done = completed_locations(records, SLOT_DATA, set())  # level 3 is a starting level here
+        self.assertEqual(done, ids(complete_location_name(level), true_believer_location_name(level),
+                                   *(character_unlock_location_name(CHARACTER_BY_NAME[name])
+                                     for name in ("Venom", "Symbiote Scientist (Hazmat)"))))
 
     def test_checks_wait_for_the_unlock(self) -> None:
         records = blank_records()

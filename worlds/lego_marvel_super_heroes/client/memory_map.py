@@ -38,9 +38,18 @@ Verified in game (2026-11-26):
 - Characters: completing a level sets the unlock bit + byte for characters it gives you (Hulk, Spider-Man, ...) and
   only the bit for characters it makes buyable (Sandman, Roxxon Guard after level 1): the bitfield means "available",
   the byte array "owned". Story-event characters arrive as the next story section starts (Black Widow, id 81, and
-  Hawkeye, id 87, as the story moved from Times Square Off to Exploratory Laboratory).
-- Story progress checkpoints seem to live in bitfields around live + 0x1435C..0x1436E (they change as hub cutscenes
+  Hawkeye, id 87, as the story moved from Times Square Off to Exploratory Laboratory). Finishing Exploratory
+  Laboratory (2026-11-28) gave Venom (id 96, bit + byte) and made Symbiote Scientist (Hazmat) buyable (id 223, bit
+  only), as data/characters.py says; about a second later the game cleared and set those flags again. Wolverine and
+  Tony Stark (Underwear) ("story 4TheRaft") were not set by the start of Rock up at the Lock up.
+- Counters next to the wallet: u16 at live + 0x4502 is the gold brick count (5 -> 7 for finishing Exploratory
+  Laboratory with True Believer), byte at live + 0x450A the number of story levels completed, and u16 at
+  live + 0x4500 went 33 -> 46 at the same moment (perhaps completion points; not used).
+- Story progress checkpoints seem to live in bitfields around live + 0x1435C..0x1436F (they change as hub cutscenes
   play and level checkpoints are reached); not decoded.
+- Live + 0x2C holds 300 records of 0x34 bytes that end where AREA_RECORDS start (+0x2C of each is 0xFFFFFFFF).
+  Bit 0x04 of a record's +0x26 gets set one record at a time during story levels and in the hub; probably hub events
+  (quests, tokens, races), but the records don't follow the order of the hub sub-levels in areas.txt. Not decoded.
 
 Not found yet: Red Brick collected/bought flags, the current area, and a way to keep a level from starting.
 """
