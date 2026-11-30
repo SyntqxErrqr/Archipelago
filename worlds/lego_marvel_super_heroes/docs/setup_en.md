@@ -34,8 +34,8 @@ This world is a work in progress. The client currently:
 - buys Red Bricks for you as you receive them (switch them on in the pause screen's Extras), and
 - adds Studs items to your banked studs (shown in the hub, not on the in-level counter).
 
-Story levels play in the game's usual order; a level's checks are held back until you receive its Unlock and then
-sent automatically.
+Story levels play in the game's usual order, and a level's checks are sent as soon as you do them, whether or not
+you have received its Unlock yet.
 
 ## Troubleshooting
 

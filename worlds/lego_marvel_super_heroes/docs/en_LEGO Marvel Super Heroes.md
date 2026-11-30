@@ -9,10 +9,11 @@ config file.
 
 Story levels and characters become items.
 
-- **Story levels**: the game's story is linear, so you always play story levels in their usual order. Each level
-  except Sand Central Station has an "Unlock" item, and a level's checks (completing it, True Believer, Stan Lee,
-  minikits, the characters it unlocks) only count once you have that item. If you play ahead, nothing is lost: the
-  client sends those checks as soon as the Unlock arrives. A few random levels (2 by default) are open from the start.
+- **Story levels**: the game's story is linear, so you always play story levels in their usual order, and a level's
+  checks (completing it, True Believer, Stan Lee, minikits, the characters it unlocks) are sent as soon as you do
+  them. Each level except Sand Central Station still has an "Unlock" item in the pool, and the logic expects it, but
+  since version 0.1.1 the client no longer holds a level's checks back until its Unlock arrives: you may get checks
+  earlier than the logic says, never later.
 - **Characters**: most playable characters are items. You start with a few (Iron Man (Mark 6), Hulk and Spider-Man by
   default). Characters you haven't received stay locked even if the story would normally unlock them. When there are
   more characters than locations, the extra characters keep their usual unlock (story, token or shop).
